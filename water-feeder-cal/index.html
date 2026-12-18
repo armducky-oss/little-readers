@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water feeder calibration</title>
+<meta name="claude:search" content="A calibration curve tool for a water feeder pump that maps VFD frequency in Hz to water flow in kg/hr. The user edits calibration points, sees a linear least-squares fit with equation and R squared on a chart, and converts between target flow and frequency. Clean scientific-plate style with a large chart, a points table and a converter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5b6270,#9aa1ad);--line:light-dark(#e2e5ea,#262b34);--card:light-dark(#f5f7fa,#161a21);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#5aa9ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Literata,"IBM Plex Sans Thai",serif;font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input{min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 0 8px}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{color:var(--mute);margin:8px 0 0}
+.eq{font-family:Literata,serif;font-size:clamp(22px,3.6vw,32px);color:var(--red);margin-top:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:6px;color:var(--mute);font-size:15px}
+.stats b{color:var(--ink)}
+</style>
+<header class="wrap">
+  <h1>Water feeder calibration</h1>
+  <p>ความสัมพันธ์ระหว่างความถี่ VFD (Hz) กับอัตราการป้อนน้ำ (kg/hr) · Linear least-squares fit</p>
+  <div class="eq" id="eq">kg/hr = …</div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;padding-top:14px;padding-bottom:28px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+#chart{width:100%;height:clamp(300px,48vw,440px);display:block}
+#chart text{font:13px "IBM Plex Sans Thai",sans-serif;fill:var(--mute)}
+figcaption{font-size:13px;color:var(--mute)}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+.panel+.panel{margin-top:16px}
+.panel h2{font-size:20px;margin-bottom:10px}
+.conv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.conv label{font-size:14px;color:var(--mute)}
+.out{font-family:Literata,serif;font-size:28px;color:var(--blue);margin-top:4px}
+.warn{font-size:13px;color:var(--red);min-height:1.2em}
+</style>
+<section class="wrap main">
+  <figure>
+    <svg id="chart" role="img" aria-label="Calibration curve chart"></svg>
+    <figcaption>จุดสีแดง = ค่าที่วัดจริง · เส้นสีน้ำเงิน = เส้น fit · เส้นประ = ส่วนที่ extrapolate นอกช่วงที่วัด</figcaption>
+  </figure>
+  <div>
+    <div class="panel">
+      <h2>แปลงค่า</h2>
+      <div class="conv">
+        <div>
+          <label for="tFlow">ต้องการน้ำ (kg/hr)</label>
+          <input id="tFlow" type="number" step="0.1" value="12">
+          <div class="out" id="oHz">–</div>
+          <div class="warn" id="wHz"></div>
+        </div>
+        <div>
+          <label for="tHz">ตั้ง VFD (Hz)</label>
+          <input id="tHz" type="number" step="0.1" value="45">
+          <div class="out" id="oFlow">–</div>
+          <div class="warn" id="wFlow"></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>จุด calibration</h2>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="text-align:left;font-size:14px;color:var(--mute)"><th>Hz</th><th>kg/hr</th><th>Residual</th><th></th></tr></thead>
+        <tbody id="pts"></tbody>
+      </table>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+        <button id="add">+ เพิ่มจุด</button>
+        <button id="reset">ค่าเริ่มต้น</button>
+        <button id="copy">Copy สมการ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tbl{padding-bottom:40px}
+.tbl h2{font-size:22px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.cell{background:var(--card);border-radius:8px;padding:10px 12px}
+.cell b{display:block;font-size:18px}
+.cell span{font-size:13px;color:var(--mute)}
+td{padding:4px 4px 4px 0;vertical-align:middle}
+td input{min-height:40px}
+td.res{font-size:14px;color:var(--mute);white-space:nowrap}
+td button{min-height:40px;padding:0 10px}
+</style>
+<section class="wrap tbl">
+  <h2>ตารางตั้งค่าอ้างอิง</h2>
+  <div class="grid" id="lut"></div>
+</section>
+
+<script>
+{
+const DEF=[[50,13.5],[40,10.25],[30,6.9]];
+let pts=DEF.map(p=>p.slice());
+try{const s=JSON.parse(localStorage.getItem('wf-cal-pts'));if(Array.isArray(s)&&s.length)pts=s}catch(e){}
+const $=id=>document.getElementById(id);
+const f=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'–';
+let fit={m:NaN,b:NaN,r2:NaN,lo:0,hi:0};
+
+function save(){try{localStorage.setItem('wf-cal-pts',JSON.stringify(pts))}catch(e){}}
+
+function calc(){
+  const v=pts.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  const n=v.length;
+  if(n<2){fit={m:NaN,b:NaN,r2:NaN,lo:0,hi:0,n};return}
+  const mx=v.reduce((a,p)=>a+p[0],0)/n,my=v.reduce((a,p)=>a+p[1],0)/n;
+  let sxy=0,sxx=0,syy=0;
+  for(const [x,y] of v){sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2}
+  const m=sxy/sxx,b=my-m*mx;
+  let ss=0;for(const [x,y] of v)ss+=(y-(m*x+b))**2;
+  fit={m,b,r2:syy?1-ss/syy:1,n,lo:Math.min(...v.map(p=>p[0])),hi:Math.max(...v.map(p=>p[0])),se:n>2?Math.sqrt(ss/(n-2)):0};
+}
+
+function eqText(){return `kg/hr = ${f(fit.m,4)} × Hz ${fit.b<0?'−':'+'} ${f(Math.abs(fit.b),4)}`}
+
+function renderHead(){
+  $('eq').textContent=Number.isFinite(fit.m)?eqText():'ต้องมีอย่างน้อย 2 จุด';
+  if(!Number.isFinite(fit.m)){$('stats').innerHTML='';return}
+  const hz0=-fit.b/fit.m;
+  $('stats').innerHTML=[
+    ['Slope',f(fit.m,4)+' kg/hr ต่อ Hz'],
+    ['R²',f(fit.r2,5)],
+    ['SE',f(fit.se,3)+' kg/hr'],
+    ['Hz ที่น้ำเริ่มไหล (x-intercept)',f(hz0,1)+' Hz'],
+    ['กลับสูตร','Hz = (kg/hr '+(fit.b<0?'+':'−')+' '+f(Math.abs(fit.b),4)+') ÷ '+f(fit.m,4)]
+  ].map(([k,v])=>`<span>${k}: <b>${v}</b></span>`).join('');
+}
+
+function renderPts(){
+  $('pts').innerHTML=pts.map((p,i)=>{
+    const r=Number.isFinite(fit.m)?p[1]-(fit.m*p[0]+fit.b):NaN;
+    return `<tr><td><input type="number" step="0.1" id="hz${i}" data-i="${i}" data-k="0" value="${p[0]}" aria-label="Hz จุดที่ ${i+1}"></td>
+    <td><input type="number" step="0.01" id="kg${i}" data-i="${i}" data-k="1" value="${p[1]}" aria-label="kg/hr จุดที่ ${i+1}"></td>
+    <td class="res">${Number.isFinite(r)?(r>=0?'+':'')+f(r,3):'–'}</td>
+    <td><button data-del="${i}" aria-label="ลบจุดที่ ${i+1}">✕</button></td></tr>`}).join('');
+}
+
+function renderConv(){
+  const t=parseFloat($('tFlow').value),h=parseFloat($('tHz').value);
+  const ok=Number.isFinite(fit.m);
+  const hz=ok?(t-fit.b)/fit.m:NaN,fl=ok?fit.m*h+fit.b:NaN;
+  $('oHz').textContent=Number.isFinite(hz)?f(hz,1)+' Hz':'–';
+  $('oFlow').textContent=Number.isFinite(fl)?f(fl,2)+' kg/hr':'–';
+  const out=x=>x<fit.lo||x>fit.hi;
+  $('wHz').textContent=ok&&Number.isFinite(hz)&&out(hz)?'นอกช่วงที่ calibrate ('+fit.lo+'–'+fit.hi+' Hz)':(hz>60?'เกิน 60 Hz':'');
+  $('wFlow').textContent=ok&&Number.isFinite(h)&&out(h)?'นอกช่วงที่ calibrate ('+fit.lo+'–'+fit.hi+' Hz)':'';
+}
+
+function renderLut(){
+  if(!Number.isFinite(fit.m)){$('lut').innerHTML='';return}
+  const rows=[];for(let hz=25;hz<=50;hz+=2.5)rows.push(hz);
+  $('lut').innerHTML=rows.map(hz=>`<div class="cell"><span>${hz} Hz</span><b>${f(fit.m*hz+fit.b,2)}</b><span>kg/hr</span></div>`).join('');
+}
+
+const svg=$('chart'),NS='http://www.w3.org/2000/svg';
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const P={l:52,r:16,t:16,b:44};
+  const v=pts.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  const x0=0,x1=Math.max(60,...v.map(p=>p[0]));
+  const ys=[0,...v.map(p=>p[1])];if(Number.isFinite(fit.m))ys.push(fit.m*x1+fit.b);
+  const y0=Math.min(0,...ys),y1=Math.ceil(Math.max(...ys)/2)*2+1;
+  const X=x=>P.l+(x-x0)/(x1-x0)*(W-P.l-P.r),Y=y=>H-P.b-(y-y0)/(y1-y0)*(H-P.t-P.b);
+  let s='';
+  const ystep=y1>20?5:2;
+  for(let y=Math.ceil(y0/ystep)*ystep;y<=y1;y+=ystep)s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${P.l-8}" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+  for(let x=0;x<=x1;x+=10)s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${P.t}" y2="${H-P.b}" stroke="var(--line)"/><text x="${X(x)}" y="${H-P.b+18}" text-anchor="middle">${x}</text>`;
+  s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" text-anchor="middle">ความถี่ VFD (Hz)</text>`;
+  s+=`<text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" text-anchor="middle">น้ำ (kg/hr)</text>`;
+  if(Number.isFinite(fit.m)){
+    const xa=Math.max(x0,-fit.b/fit.m>0?-fit.b/fit.m:x0);
+    const L=(a,b,d)=>`<line x1="${X(a)}" y1="${Y(fit.m*a+fit.b)}" x2="${X(b)}" y2="${Y(fit.m*b+fit.b)}" stroke="var(--blue)" stroke-width="2.5" ${d?'stroke-dasharray="6 5" opacity=".6"':''}/>`;
+    s+=L(xa,fit.lo,1)+L(fit.lo,fit.hi,0)+L(fit.hi,x1,1);
+    const h=parseFloat($('tHz').value);
+    if(Number.isFinite(h)&&h>=x0&&h<=x1){const yy=fit.m*h+fit.b;s+=`<line x1="${X(h)}" x2="${X(h)}" y1="${Y(y0)}" y2="${Y(yy)}" stroke="var(--mute)" stroke-dasharray="3 4"/><line x1="${P.l}" x2="${X(h)}" y1="${Y(yy)}" y2="${Y(yy)}" stroke="var(--mute)" stroke-dasharray="3 4"/><circle cx="${X(h)}" cy="${Y(yy)}" r="5" fill="var(--bg)" stroke="var(--blue)" stroke-width="2"/>`}
+  }
+  for(const [x,y] of v)s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="6" fill="var(--red)"/><text x="${X(x)-10}" y="${Y(y)-12}" text-anchor="end" style="fill:var(--ink)">${y}</text>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+function all(rebuild){calc();renderHead();if(rebuild)renderPts();else updRes();renderConv();renderLut();draw();save();hot()}
+function updRes(){
+  document.querySelectorAll('#pts tr').forEach((tr,i)=>{const p=pts[i];const r=Number.isFinite(fit.m)?p[1]-(fit.m*p[0]+fit.b):NaN;tr.querySelector('.res').textContent=Number.isFinite(r)?(r>=0?'+':'')+f(r,3):'–'});
+}
+
+$('pts').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;pts[+t.dataset.i][+t.dataset.k]=parseFloat(t.value);all(false)});
+$('pts').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;pts.splice(+d.dataset.del,1);all(true)});
+$('add').onclick=()=>{pts.push([NaN,NaN]);all(true);$('hz'+(pts.length-1)).focus()};
+$('reset').onclick=()=>{pts=DEF.map(p=>p.slice());all(true)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(eqText()+'  (R² = '+f(fit.r2,5)+')');$('copy').textContent='Copied ✓';setTimeout(()=>$('copy').textContent='Copy สมการ',1500)}catch(e){}};
+$('tFlow').addEventListener('input',renderConv);
+$('tHz').addEventListener('input',()=>{renderConv();draw()});
+
+function hot(){window.claude?.hot?.snapshot?.(()=>({pts:pts.map(p=>p.map(x=>Number.isFinite(x)?x:null)),tFlow:$('tFlow').value,tHz:$('tHz').value}))}
+const start=d=>{if(d&&Array.isArray(d.pts)&&d.pts.length){pts=d.pts.map(p=>p.map(x=>x==null?NaN:x))}if(d?.tFlow!=null)$('tFlow').value=d.tFlow;if(d?.tHz!=null)$('tHz').value=d.tHz;all(true)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
