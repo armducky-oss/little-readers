@@ -5,7 +5,7 @@
 const DATABASE_URL = '';
 </script>
 <title>ปิงโกปาร์ตี้</title>
-<meta name="claude:search" content="A Thai-language 75-ball party bingo game for phones. Players enter a round code and a name to get their own card and tap numbers to mark them. Numbers appear live on every phone. A host screen draws numbers, shows a QR code to join, has a big-screen view for a projector or TV, shows every number called, and checks a winner's card by name. Red festive look with yellow bingo balls.">
+<meta name="claude:search" content="A Thai-language 75-ball party bingo game for phones. Players enter a round code and a name to get their own card and tap numbers to mark them. Numbers appear live on every phone. A host screen draws numbers, shows a QR code to join, has a big-screen view for a projector or TV that also lists who is playing, shows every number called, and checks a winner's card by name. Red festive look with yellow bingo balls.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
 <style>
@@ -87,6 +87,11 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
 @media(max-width:600px){#board{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(16,auto)}#board span{font-size:16px;line-height:1.7}}
 .sec{margin-top:16px}
 #qr svg{display:block;width:min(100%,240px);height:auto;margin:auto}#ql{overflow-wrap:anywhere;font-size:14px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#hnames>span{display:flex;background:#fde9ec;border-radius:12px;max-width:100%}
+#hnames button{background:none;color:var(--ink);padding:8px 12px;min-height:44px;overflow-wrap:anywhere}#hnames button+button{color:var(--red);padding-left:4px}
+textarea{display:block;width:100%;font:inherit;border:2px solid #d9a5ad;border-radius:12px;padding:8px 12px;background:#fff;color:var(--ink)}
+#hhint{font-size:14px;margin-bottom:10px}
 #res{margin-top:12px;font-weight:500;font-size:18px}
 #host .panel .card{padding:0;max-width:300px}
 #host .panel .card span{font-size:18px}#host .panel .card .free{font-size:13px}
@@ -105,6 +110,10 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
    <form class="panel sec" id="chk"><h2>ตรวจคนที่ปิงโก</h2>
     <label for="cn">ชื่อที่ผู้เล่นใช้<input id="cn" maxlength="30" autocomplete="off"></label>
     <button>ตรวจการ์ด</button><p id="res" role="status"></p><div class="card" id="cc" hidden></div></form>
+   <div class="panel sec"><h2>ผู้เล่น <span id="hc"></span></h2>
+    <div id="hnames" class="chips"></div><p id="hhint"></p>
+    <label for="man">เพิ่มชื่อเอง (คั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)<textarea id="man" rows="2"></textarea></label>
+    <button id="madd" type="button">เพิ่มชื่อ</button></div>
    <div class="panel sec" id="qrp"><h2>สแกนเข้าเล่น</h2><div id="qr"></div><p id="ql"></p><button id="cp" class="sec">คัดลอกลิงก์</button></div>
    <div class="panel sec"><h2>เริ่มรอบใหม่</h2>
     <label for="pat">กติกาชนะ<select id="pat"><option value="1">ครบ 1 แถว (นอน ตั้ง หรือทแยง)</option><option value="2">ครบ 4 มุม</option><option value="3">เต็มทั้งการ์ด</option></select></label>
@@ -131,6 +140,14 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
 #sboard .on{background:var(--teal);color:#fff;font-weight:600}
 #sboard .now{background:var(--yel);color:var(--ink)}
 #sinfo{display:flex;gap:3vmin;align-items:center}
+#sinfo>div:nth-child(2){flex:none;max-width:60%}#sinfo.has>div:nth-child(2){width:36%}
+#slobby{flex:1 0 90vmin;overflow:hidden;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:2vmin;padding:2.4vmin}
+#slobby h2{font-size:5.4vmin;line-height:1.3;font-weight:600;color:var(--red);margin:0 0 1.4vmin}
+.fit{display:flex;flex-wrap:wrap;gap:.45em;align-content:flex-start;overflow:hidden}
+.fit span{background:#fde9ec;color:var(--ink);border-radius:.6em;padding:.12em .6em;font-weight:500;line-height:1.5;max-width:100%;overflow-wrap:anywhere}
+#slob{flex:1 1 0;min-height:0}#snames{flex:1;height:30vmin}
+#snames span{background:var(--deep);color:#fff}
+@media(max-aspect-ratio:1/1){#sinfo{flex-wrap:wrap}#snames{flex:0 0 100%;height:auto}}
 #sqr{flex:none;width:30vmin;background:#fff;border-radius:2vmin;padding:1vmin}#sqr svg{display:block;width:100%;height:auto}
 #sinfo p{font-size:max(15px,3.2vmin);line-height:1.4}
 #scode{font-size:12vmin!important;line-height:1.05!important;font-weight:600;color:var(--yel);letter-spacing:.06em}
@@ -141,14 +158,15 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
 #swin button{justify-self:center;margin-top:4vmin}
 #swin i{position:absolute;top:-6vmin;width:2.4vmin;height:4vmin;animation:fall 4s linear infinite}
 @keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
-@media(min-aspect-ratio:1/1){#screen{height:100vh;height:100dvh;grid-template-columns:minmax(0,4fr) minmax(0,7fr)}#sball{width:min(56vmin,33vw)}}
+@media(min-aspect-ratio:1/1){#sright{min-height:0}#slobby{flex:1 1 0;min-height:0}#screen{grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh;grid-template-columns:minmax(0,4fr) minmax(0,7fr)}#sball{width:min(56vmin,33vw)}}
 </style>
 <section id="screen" hidden>
  <div id="sleft"><div id="sball" aria-live="polite"><i id="sl"></i><b id="sn"></b></div><div id="slast"></div></div>
  <div id="sright">
+  <div id="slobby" hidden><h2 id="slh"></h2><div id="slob" class="fit"></div></div>
   <div id="sboard"></div>
   <div id="sinfo"><div id="sqr"></div><div><p>สแกนเข้าเล่น รหัสรอบ</p><p id="scode"></p><p id="sgoal"></p><p id="scnt"></p>
-   <div id="sbtn"><button id="sdraw">จับเลข</button><button id="sfull">เต็มจอ</button></div></div></div>
+   <div id="sbtn"><button id="sdraw">จับเลข</button><button id="sfull">เต็มจอ</button></div></div><div id="snames" class="fit"></div></div>
  </div>
  <div id="swin" role="status" hidden><b>ปิงโก!</b><span id="sname"></span><button id="sclose">เล่นต่อ</button></div>
 </section>
@@ -2484,11 +2502,23 @@ function listen(){
   es=new EventSource(DB+'/rooms/'+S.code+'/pub.json');
   es.addEventListener('put',e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.path!=='/')return;
-    const v=m.data;live=v?{d:String(v.d||'').split(',').map(Number).filter(n=>n>0&&n<76)}:{none:true,d:[]};
+    const v=m.data;if(v?.s)reg(v.s);live=v?{d:String(v.d||'').split(',').map(Number).filter(n=>n>0&&n<76)}:{none:true,d:[]};
     if(v&&/^[123]\d{3}$/.test(v.next||'')&&v.next!==S.code){S.code=v.next;S.marks={};$('code').value=S.code;save();play();$('tip').textContent='เริ่มรอบใหม่แล้ว ได้การ์ดใบใหม่!';return}
     showLive();status()});
   es.onerror=()=>{$('lm').textContent='สัญญาณหลุด กำลังต่อใหม่...';if(es&&es.readyState===2){clearTimeout(retry);retry=setTimeout(listen,3000)}};
   showLive()}
+// ---- ลงชื่อผู้เล่น (ชื่อละครั้งต่อรอบ ชื่อซ้ำจะถูกปฏิเสธ) ----
+const nid=n=>Array.from(new TextEncoder().encode(norm(n)),x=>x.toString(16).padStart(2,'0')).join('');
+let regBusy=false,regT=0;
+async function reg(ss){
+  const code=S.code,name=S.name,key=code+'|'+ss+'|'+norm(name);if(!/^[0-9a-f]+$/.test(ss)||S.reg===key||regBusy)return;
+  regBusy=true;clearTimeout(regT);const tried=S.regTry===key;S.regTry=key;save();let again=false;
+  try{const q=await fetch(DB+'/players/'+code+'/'+ss+'/'+nid(name)+'.json?print=silent',{method:'PUT',body:JSON.stringify(name),signal:AbortSignal.timeout?.(10000)});
+    const same=S.joined&&S.code===code&&S.name===name;
+    if(q.ok||(q.status===401&&tried)){if(same){S.reg=key;save()}}
+    else if(q.status===401){S.regTry='';if(same){S.joined=false;save();play();$('err').textContent='ชื่อ "'+name+'" มีคนใช้แล้วในรอบนี้ ลองเปลี่ยนชื่อหรือเติมนามสกุลย่อ'}}
+    else again=true}catch(e){again=true}
+  regBusy=false;if(again)regT=setTimeout(()=>{if(S.joined&&S.code===code)reg(ss)},4000)}
 function showLive(){
   $('live').hidden=!DB;if(!DB)return;
   const d=live?.d||[],n=d[d.length-1];
@@ -2521,11 +2551,12 @@ $('form').onsubmit=e=>{e.preventDefault();
 for(const k of['code','name'])$(k).oninput=()=>{S[k]=$(k).value;save()};
 $('leave').onclick=()=>{S.joined=false;$('code').value='';$('name').value=S.name;save();play()};
 
-const newRound=p=>{let c;do c=p+String(rnd(1000)).padStart(3,'0');while(S.host&&c===S.host.code);S.host={code:c,drawn:[],k:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),n:0,up:false}};
+const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
+const newRound=p=>{let c;do c=p+String(rnd(1000)).padStart(3,'0');while(S.host&&c===S.host.code);S.host={code:c,drawn:[],k:hex(16),s:hex(8),names:S.host?.names||[],hide:[],n:0,up:false}};
 // ---- ส่งเลขขึ้นฐานข้อมูลฝั่งพิธีกร ทีละครั้ง ส่งสถานะล่าสุดเสมอ ----
 let busy=false,dirty=false,prev=null,again=0;
 const put=(H,next)=>{H.n=Math.max(Date.now(),H.n+1);save();const n=String(H.n);
-  return fetch(DB+'/rooms/'+H.code+'.json?print=silent',{method:'PUT',signal:AbortSignal.timeout?.(10000),body:JSON.stringify({k:H.k,n,w:H.k+n,pub:{t:{'.sv':'timestamp'},d:H.drawn.join(','),...(next?{next}:{})}})})};
+  return fetch(DB+'/rooms/'+H.code+'.json?print=silent',{method:'PUT',signal:AbortSignal.timeout?.(10000),body:JSON.stringify({k:H.k,n,w:H.k+n,pub:{t:{'.sv':'timestamp'},d:H.drawn.join(','),s:H.s,...(next?{next}:{})}})})};
 async function push(){
   if(!DB){$('net').textContent='โหมดประกาศเลขเอง';return}
   if(busy){dirty=true;return}
@@ -2534,10 +2565,47 @@ async function push(){
     if(!r.ok){
       if(r.status===401&&!H.up&&!H.drawn.length&&(H.tries=(H.tries||0)+1)<5){const t=H.tries;newRound(H.code[0]);S.host.tries=t;dirty=true;host()}
       else throw new Error(r.status)}
-    else{H.up=true;save();$('net').textContent='เลขขึ้นมือถือทุกคนแล้ว';
+    else{H.up=true;save();people();$('net').textContent='เลขขึ้นมือถือทุกคนแล้ว';
       if(prev&&H===S.host){const q=await put(prev,H.code);if(q.ok||q.status===401)prev=null;else throw new Error(q.status)}}
   }catch(e){$('net').textContent=e.message==='401'?'ฐานข้อมูลไม่อนุญาต ตรวจว่าวางกฎ (Rules) และกด Publish แล้ว':'ส่งเลขไม่สำเร็จ กำลังลองใหม่...';again=setTimeout(push,4000)}
   busy=false;if(dirty)push()}
+// ---- รายชื่อผู้เล่นบนหน้าพิธีกรและจอใหญ่ ----
+let PL={},pes=null,pkey='',pt=0;
+function people(){
+  const H=S.host,k=H.code+'/'+H.s;if(!DB||!H.up||(pkey===k&&pes&&pes.readyState!==2))return;
+  if(pkey!==k)PL={};pes?.close();pkey=k;pes=new EventSource(DB+'/players/'+k+'.json');
+  const on=patch=>e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.path==='/'){if(!patch)PL={};Object.assign(PL,m.data||{})}
+    else{const id=m.path.slice(1);if(m.data===null)delete PL[id];else PL[id]=m.data}
+    names()};
+  pes.addEventListener('put',on(false));pes.addEventListener('patch',on(true));
+  pes.onerror=()=>{if(pes.readyState===2){clearTimeout(pt);pt=setTimeout(people,3000)}}}
+const list=()=>{const H=S.host,seen=new Set(H.hide||[]),out=[];
+  for(const n of[...(H.names||[]),...Object.values(PL)]){if(typeof n!=='string'||!n.trim())continue;const t=n.trim().slice(0,30),k=norm(t);if(!seen.has(k)){seen.add(k);out.push(t)}}return out};
+// ย่อขนาดชื่อให้พอดีพื้นที่ ถ้ายังไม่พอจึงสรุปเป็น "และอีก N คน"
+function fit(el,L,max){
+  const put=(k)=>{el.replaceChildren(...L.slice(0,k).map(n=>{const x=document.createElement('span');x.textContent=n;return x}));if(k<L.length){const x=document.createElement('span');x.textContent='และอีก '+(L.length-k)+' คน';el.append(x)}};
+  put(L.length);const over=()=>el.scrollHeight>el.clientHeight+1;let f=max;el.style.fontSize=f+'px';
+  while(over()&&f>15){f=Math.max(15,f*.9);el.style.fontSize=f+'px'}
+  let k=L.length;while(over()&&k>0)put(--k)}
+function names(){
+  if($('host').hidden&&$('screen').hidden)return;
+  const L=list(),H=S.host,v=Math.min(innerWidth,innerHeight)/100;
+  $('hc').textContent=L.length?L.length+' คน':'';
+  $('hhint').textContent=L.length?'แตะชื่อเพื่อเอาไปตรวจการ์ด แตะ × เพื่อเอาออกจากจอ':DB?'ชื่อจะขึ้นเองเมื่อมีคนรับการ์ด':'พิมพ์ชื่อแล้วกดเพิ่ม ชื่อจะขึ้นจอใหญ่';
+  $('hnames').replaceChildren(...L.map(n=>{const w=document.createElement('span'),a=document.createElement('button'),b=document.createElement('button');
+    a.type=b.type='button';a.textContent=n;b.textContent='×';b.setAttribute('aria-label','เอา '+n+' ออก');
+    a.onclick=()=>{$('cn').value=n;$('chk').scrollIntoView({block:'center'})};
+    b.onclick=()=>{H.names=(H.names||[]).filter(x=>norm(x)!==norm(n));if(Object.values(PL).some(x=>norm(String(x))===norm(n)))H.hide=[...(H.hide||[]),norm(n)];save();names()};
+    w.append(a,b);return w}));
+  if($('screen').hidden)return;
+  $('sinfo').classList.toggle('has',L.length>0&&H.drawn.length>0);
+  const lob=!H.drawn.length&&(DB||L.length>0);$('slobby').hidden=!lob;$('sboard').hidden=lob;
+  $('slh').textContent=L.length?'ผู้เล่น '+L.length+' คน':'รอผู้เล่นสแกน QR เข้ามา';
+  fit($('slob'),lob?L:[],7*v);fit($('snames'),lob?[]:L,3.6*v)}
+$('madd').onclick=()=>{const H=S.host,a=$('man').value.split(/[,،\n]+/).map(x=>x.trim().slice(0,30)).filter(Boolean),h=a.map(norm);
+  if(!a.length)return;H.hide=(H.hide||[]).filter(x=>!h.includes(x));H.names=[...(H.names||[]).filter(x=>!h.includes(norm(x))),...a.filter((x,i)=>h.indexOf(h[i])===i)];$('man').value='';save();names()};
+let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>S.host&&names(),120)});document.fonts?.ready.then(()=>S.host&&names());
 function qr(){const u=location.href.split('#')[0]+'#'+S.host.code;if($('ql').textContent===u)return;
   const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('sqr').innerHTML=$('qr').innerHTML;$('ql').textContent=u}
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('ql').textContent);$('cp').textContent='คัดลอกแล้ว'}catch(e){$('cp').textContent='กดค้างที่ลิงก์เพื่อคัดลอก'}setTimeout(()=>$('cp').textContent='คัดลอกลิงก์',2000)};
@@ -2554,7 +2622,7 @@ function host(){
   if(cur)[...$('sboard').querySelectorAll('span')].find(x=>+x.textContent===cur)?.classList.add('now');
   $('scode').textContent=H.code;$('sgoal').textContent=$('hgoal').textContent;$('scnt').textContent=$('cnt').textContent;
   $('slast').innerHTML=(rolling?seen.slice(-5):seen.slice(-6,-1)).reverse().map(n=>`<span>${n}</span>`).join('');
-  $('swin').hidden=!H.win;$('sname').textContent=H.win||'';
+  people();names();$('swin').hidden=!H.win;$('sname').textContent=H.win||'';
   $('sdraw').disabled=$('draw').disabled=!!rolling||d.length>=75;$('undo').disabled=!!rolling||!d.length;$('fresh').disabled=!!rolling}
 const draw=()=>{const H=S.host,d=H.drawn,left=[];for(let n=1;n<76;n++)if(!d.includes(n))left.push(n);
   if(rolling||!left.length)return;d.push(left[rnd(left.length)]);H.win='';save();clr();roll(push)};
@@ -2586,7 +2654,7 @@ $('fresh').onclick=()=>{if(S.host.drawn.length&&!arm){$('fresh').textContent='�
 $('swin').insertAdjacentHTML('beforeend',Array.from({length:26},(_,i)=>`<i style="left:${i*4}%;background:${['#c4122f','#0b7f86','#fff'][i%3]};animation-delay:-${(i*1.7)%4}s"></i>`).join(''));
 function route(){const sc=location.hash==='#screen',h=location.hash==='#host'||sc,c=/^#([123]\d{3})$/.exec(location.hash)?.[1];
   if(c){if(c!==S.code){S.code=c;S.joined=false;save()}$('code').value=c;history.replaceState(null,'',location.pathname+location.search);play()}
-  if(h){if(!S.host)newRound('1');$('pat').value=S.host.code[0];save();host();push()}
+  if(h){if(!S.host)newRound('1');S.host.s??=hex(8);$('pat').value=S.host.code[0];save();host();push()}
   $('nav').hidden=!h||sc;$('screen').hidden=!sc;document.body.classList.toggle('scr',sc);$('host').hidden=!h||sc;$('play').hidden=h;
   $('nHost').toggleAttribute('aria-current',h);$('nPlay').toggleAttribute('aria-current',!h)}
 addEventListener('hashchange',route);
