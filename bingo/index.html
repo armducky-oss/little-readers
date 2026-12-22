@@ -5,7 +5,7 @@
 const DATABASE_URL = '';
 </script>
 <title>ปิงโกปาร์ตี้</title>
-<meta name="claude:search" content="A Thai-language 75-ball party bingo game for phones. Players enter a round code and a name to get their own card and tap numbers to mark them. Numbers appear live on every phone. A host screen draws numbers, shows a QR code to join, shows every number called, and checks a winner's card by name. Red festive look with yellow bingo balls.">
+<meta name="claude:search" content="A Thai-language 75-ball party bingo game for phones. Players enter a round code and a name to get their own card and tap numbers to mark them. Numbers appear live on every phone. A host screen draws numbers, shows a QR code to join, has a big-screen view for a projector or TV, shows every number called, and checks a winner's card by name. Red festive look with yellow bingo balls.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
 <style>
@@ -97,6 +97,7 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
    <p>รหัสรอบ บอกให้ทุกคนกรอก</p><p id="rc"></p><p id="hgoal"></p><p id="net" role="status"></p>
    <div id="big" aria-live="polite"><i id="bl"></i><b id="bn"></b></div>
    <button class="go sec" id="draw">จับเลข</button>
+   <a id="toScr" href="#screen" target="_blank">เปิดจอใหญ่ (ฉายขึ้นโปรเจกเตอร์/ทีวี)</a>
    <div class="row sec"><span id="cnt"></span><button id="undo">ย้อนเลขล่าสุด</button></div>
   </div>
   <div>
@@ -110,6 +111,46 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
     <button id="fresh">เริ่มรอบใหม่</button></div>
   </div>
  </div>
+</section>
+
+<style>
+#toScr{display:block;text-align:center;background:#fff;color:var(--ink);border-radius:12px;padding:11px;margin-top:12px;text-decoration:none;font-weight:500}
+.scr main{max-width:none;padding:0}
+#screen{display:grid;gap:2.4vmin;padding:2.4vmin;min-height:100vh;min-height:100dvh;grid-template-columns:minmax(0,1fr)}
+#sball{width:min(50vmin,80vw);aspect-ratio:1;border-radius:50%;margin:auto;display:grid;place-content:center;text-align:center;background:var(--yel);color:var(--ink);box-shadow:inset 0 -3vmin 0 #d9a400,0 2vmin 0 var(--deep)}
+#sball i{font-style:normal;font-size:7vmin;line-height:1;font-weight:500}
+#sball b{font-size:25vmin;line-height:1;font-weight:600}
+#slast{display:flex;gap:1.6vmin;justify-content:center;align-items:center;margin-top:4vmin;min-height:10vmin}
+#slast span{width:10vmin;height:10vmin;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:4.6vmin;font-weight:600}
+#sleft{display:flex;flex-direction:column;justify-content:center}
+#sright{display:flex;flex-direction:column;gap:2.4vmin}
+#sboard{flex:1;display:grid;grid-template-columns:1.2fr repeat(15,minmax(0,1fr));gap:.6vmin;background:#fff;border-radius:2vmin;padding:1.6vmin}
+#sboard>*{display:grid;place-items:center;min-height:6vmin}
+#sboard b{color:var(--red);font-size:5.4vmin;font-weight:600}
+#sboard span{border-radius:1vmin;background:#fde9ec;color:#8a4a55;font-size:max(12px,3.4vmin)}
+#sboard .on{background:var(--teal);color:#fff;font-weight:600}
+#sboard .now{background:var(--yel);color:var(--ink)}
+#sinfo{display:flex;gap:3vmin;align-items:center}
+#sqr{flex:none;width:30vmin;background:#fff;border-radius:2vmin;padding:1vmin}#sqr svg{display:block;width:100%;height:auto}
+#sinfo p{font-size:max(15px,3.2vmin);line-height:1.4}
+#scode{font-size:12vmin!important;line-height:1.05!important;font-weight:600;color:var(--yel);letter-spacing:.06em}
+#sbtn{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.6vmin}
+#swin{position:fixed;inset:0;background:var(--yel);color:var(--ink);display:grid;place-content:center;text-align:center;overflow:hidden;padding:4vmin}
+#swin b{font-size:24vmin;line-height:1.2;font-weight:600;color:var(--red)}
+#swin span{font-size:11vmin;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+#swin button{justify-self:center;margin-top:4vmin}
+#swin i{position:absolute;top:-6vmin;width:2.4vmin;height:4vmin;animation:fall 4s linear infinite}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+@media(min-aspect-ratio:1/1){#screen{height:100vh;height:100dvh;grid-template-columns:minmax(0,4fr) minmax(0,7fr)}#sball{width:min(56vmin,33vw)}}
+</style>
+<section id="screen" hidden>
+ <div id="sleft"><div id="sball" aria-live="polite"><i id="sl"></i><b id="sn"></b></div><div id="slast"></div></div>
+ <div id="sright">
+  <div id="sboard"></div>
+  <div id="sinfo"><div id="sqr"></div><div><p>สแกนเข้าเล่น รหัสรอบ</p><p id="scode"></p><p id="sgoal"></p><p id="scnt"></p>
+   <div id="sbtn"><button id="sdraw">จับเลข</button><button id="sfull">เต็มจอ</button></div></div></div>
+ </div>
+ <div id="swin" role="status" hidden><b>ปิงโก!</b><span id="sname"></span><button id="sclose">เล่นต่อ</button></div>
 </section>
 </main>
 <script>/* qrcode-generator, MIT, Kazuhiko Arase */
@@ -2498,36 +2539,55 @@ async function push(){
   }catch(e){$('net').textContent=e.message==='401'?'ฐานข้อมูลไม่อนุญาต ตรวจว่าวางกฎ (Rules) และกด Publish แล้ว':'ส่งเลขไม่สำเร็จ กำลังลองใหม่...';again=setTimeout(push,4000)}
   busy=false;if(dirty)push()}
 function qr(){const u=location.href.split('#')[0]+'#'+S.host.code;if($('ql').textContent===u)return;
-  const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('ql').textContent=u}
+  const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('sqr').innerHTML=$('qr').innerHTML;$('ql').textContent=u}
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('ql').textContent);$('cp').textContent='คัดลอกแล้ว'}catch(e){$('cp').textContent='กดค้างที่ลิงก์เพื่อคัดลอก'}setTimeout(()=>$('cp').textContent='คัดลอกลิงก์',2000)};
-const show=n=>{$('bl').textContent=n?L[Math.floor((n-1)/15)]:'';$('bn').textContent=n||'?'};
+const show=n=>{$('bl').textContent=n?L[Math.floor((n-1)/15)]:'';$('bn').textContent=n||'?';$('sl').textContent=$('bl').textContent;$('sn').textContent=n||'?'};
 let rolling=0;
 function host(){
   qr();const H=S.host,d=H.drawn;$('rc').textContent=H.code;$('hgoal').textContent='กติกา: '+GOAL[H.code[0]];
   if(!rolling)show(d[d.length-1]);
   const seen=rolling?d.slice(0,-1):d;
   $('cnt').textContent='ออกแล้ว '+seen.length+' จาก 75';
+  const cur=rolling?0:d[d.length-1];
   $('board').innerHTML=[...L].map((x,r)=>`<b>${x}</b>`+Array.from({length:15},(_,i)=>{const n=r*15+i+1;return`<span class="${seen.includes(n)?'on':''}">${n}</span>`}).join('')).join('');
-  $('draw').disabled=!!rolling||d.length>=75;$('undo').disabled=!!rolling||!d.length;$('fresh').disabled=!!rolling}
-$('draw').onclick=()=>{const d=S.host.drawn,left=[];for(let n=1;n<76;n++)if(!d.includes(n))left.push(n);
-  if(!left.length)return;d.push(left[rnd(left.length)]);save();clr();
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches){push();return host()}
-  let k=0;$('big').setAttribute('aria-live','off');
-  rolling=setInterval(()=>{if(++k<12)return show(left[rnd(left.length)]);clearInterval(rolling);rolling=0;$('big').setAttribute('aria-live','polite');push();host()},80);host()};
-$('undo').onclick=()=>{S.host.drawn.pop();save();push();clr();host()};
+  $('sboard').innerHTML=$('board').innerHTML;
+  if(cur)[...$('sboard').querySelectorAll('span')].find(x=>+x.textContent===cur)?.classList.add('now');
+  $('scode').textContent=H.code;$('sgoal').textContent=$('hgoal').textContent;$('scnt').textContent=$('cnt').textContent;
+  $('slast').innerHTML=(rolling?seen.slice(-5):seen.slice(-6,-1)).reverse().map(n=>`<span>${n}</span>`).join('');
+  $('swin').hidden=!H.win;$('sname').textContent=H.win||'';
+  $('sdraw').disabled=$('draw').disabled=!!rolling||d.length>=75;$('undo').disabled=!!rolling||!d.length;$('fresh').disabled=!!rolling}
+const draw=()=>{const H=S.host,d=H.drawn,left=[];for(let n=1;n<76;n++)if(!d.includes(n))left.push(n);
+  if(rolling||!left.length)return;d.push(left[rnd(left.length)]);H.win='';save();clr();roll(push)};
+// หมุนเลขก่อนเฉลย ใช้ทั้งแท็บที่กดเองและแท็บจอใหญ่ที่รับเลขมา
+function roll(done){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){done?.();return host()}
+  let k=0;for(const x of['big','sball'])$(x).setAttribute('aria-live','off');
+  rolling=setInterval(()=>{if(++k<12)return show(1+rnd(75));clearInterval(rolling);rolling=0;for(const x of['big','sball'])$(x).setAttribute('aria-live','polite');done?.();host()},80);host()}
+$('draw').onclick=$('sdraw').onclick=draw;
+$('sclose').onclick=()=>{S.host.win='';save();host()};
+$('sfull').hidden=!document.documentElement.requestFullscreen;
+$('sfull').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};
+addEventListener('keydown',e=>{if($('screen').hidden||e.repeat||e.code!=='Space'&&e.code!=='Enter')return;if(e.target.closest?.('button')&&e.target.id!=='sdraw')return;e.preventDefault();if(S.host.win)$('sclose').click();else draw()});
+// แท็บพิธีกรกับแท็บจอใหญ่ในเบราว์เซอร์เดียวกันอัปเดตตามกัน
+addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch(x){return}
+  if(!o.host)return;const a=S.host;S.host=o.host;if($('host').hidden&&$('screen').hidden)return;
+  if(a&&a.code===o.host.code&&o.host.drawn.length===a.drawn.length+1&&!rolling)roll();else host()});
+$('undo').onclick=()=>{S.host.drawn.pop();S.host.win='';save();push();clr();host()};
 const clr=()=>{$('res').textContent='';$('cc').hidden=true};
 $('chk').onsubmit=e=>{e.preventDefault();const n=$('cn').value.trim();if(!n||rolling)return;
   const H=S.host,cd=cardOf(H.code,n),on=i=>i===12||H.drawn.includes(cd[i]),ok=wins(H.code[0],on);
+  if(ok){H.win=n;save();host()}
   $('res').textContent=ok?'ถูกต้อง! '+n+' ปิงโกจริง':'ยังไม่ปิงโก เช็กตัวสะกดชื่อและเลขที่กดอีกครั้ง';
   $('cc').innerHTML=head+cd.map((x,i)=>`<span class="${on(i)?'on':''}${x?'':' free'}">${x||'ฟรี'}</span>`).join('');$('cc').hidden=false};
 let arm=0;const disarm=()=>{clearTimeout(arm);arm=0;$('fresh').textContent='เริ่มรอบใหม่'};
 $('fresh').onclick=()=>{if(S.host.drawn.length&&!arm){$('fresh').textContent='แตะอีกครั้งเพื่อล้างเลขเดิม';arm=setTimeout(disarm,4000);return}
   disarm();prev=S.host.up?S.host:null;newRound($('pat').value);save();push();clr();$('cn').value='';host();scrollTo(0,0)};
 
-function route(){const h=location.hash==='#host',c=/^#([123]\d{3})$/.exec(location.hash)?.[1];
+$('swin').insertAdjacentHTML('beforeend',Array.from({length:26},(_,i)=>`<i style="left:${i*4}%;background:${['#c4122f','#0b7f86','#fff'][i%3]};animation-delay:-${(i*1.7)%4}s"></i>`).join(''));
+function route(){const sc=location.hash==='#screen',h=location.hash==='#host'||sc,c=/^#([123]\d{3})$/.exec(location.hash)?.[1];
   if(c){if(c!==S.code){S.code=c;S.joined=false;save()}$('code').value=c;history.replaceState(null,'',location.pathname+location.search);play()}
   if(h){if(!S.host)newRound('1');$('pat').value=S.host.code[0];save();host();push()}
-  $('nav').hidden=!h;$('host').hidden=!h;$('play').hidden=h;
+  $('nav').hidden=!h||sc;$('screen').hidden=!sc;document.body.classList.toggle('scr',sc);$('host').hidden=!h||sc;$('play').hidden=h;
   $('nHost').toggleAttribute('aria-current',h);$('nPlay').toggleAttribute('aria-current',!h)}
 addEventListener('hashchange',route);
 $('balls').innerHTML=[['B',7,60,100,46,'#ffd23f','#d9a400'],['I',22,152,76,50,'#ffffff','#e3c3c8'],['N',38,250,96,56,'#17a3a8','#0b7f86'],['G',54,348,74,50,'#ffffff','#e3c3c8'],['O',69,430,108,42,'#ffd23f','#d9a400']].map(([l,n,x,y,r,c,s])=>`<ellipse cx="${x}" cy="${y+r+6}" rx="${r*.8}" ry="6" fill="#8f0a20"/><circle cx="${x}" cy="${y}" r="${r}" fill="${s}"/><circle cx="${x-r*.06}" cy="${y-r*.08}" r="${r*.9}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r*.58}" fill="#fff" stroke="#3a0610" stroke-width="2"/><text x="${x}" y="${y-r*.12}" text-anchor="middle" font-size="${r*.36}" font-weight="600" fill="#3a0610">${l}</text><text x="${x}" y="${y+r*.4}" text-anchor="middle" font-size="${r*.56}" font-weight="600" fill="#3a0610">${n}</text>`).join('');
