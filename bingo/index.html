@@ -1,9 +1,5 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8">
-<script>
-// ใส่ลิงก์ Firebase Realtime Database ระหว่างเครื่องหมาย ' ' (ถ้าเว้นว่าง จะเล่นแบบพิธีกรประกาศเลขเอง)
-const DATABASE_URL = '';
-</script>
 <title>ปิงโกปาร์ตี้</title>
 <meta name="claude:search" content="A Thai-language 75-ball party bingo game for phones. Players enter a round code and a name to get their own card and tap numbers to mark them. Numbers appear live on every phone. One host page, made for a projector or TV, draws numbers, starts new rounds, shows a QR code to join, lists who is playing, shows every number called, and checks a winner's card by name. Red festive look with yellow bingo balls.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -39,9 +35,10 @@ label{display:block;margin-bottom:12px}
 .card button,.card span{aspect-ratio:1;display:grid;place-items:center;padding:0;min-height:0;border-radius:12px;background:#fde9ec;color:var(--ink);font-size:clamp(20px,6.5vw,30px);font-weight:500}
 .card .on{background:var(--yel);border-radius:50%;box-shadow:inset 0 -4px 0 #d9a400}
 .card .free{font-size:15px}
-#win{background:var(--yel);color:var(--ink);text-align:center;border-radius:18px;padding:14px;max-width:480px;margin:12px auto}
-#win strong{display:block;font-size:40px;line-height:1.2;font-weight:600}
 #nx{max-width:480px;margin:14px auto}#nxp button{display:block;width:100%;margin-top:8px}#nxp button[data-p=""]{background:#fde9ec;color:var(--ink)}
+#bb{display:block;width:100%;max-width:480px;margin:0 auto;min-height:68px;font-size:28px;font-weight:600;background:#fff;color:var(--red)}
+#bb.hot{background:var(--yel);color:var(--ink);animation:hot .6s ease-in-out infinite alternate}@keyframes hot{to{box-shadow:0 0 0 7px #fff}}
+#bres{font-size:20px;font-weight:500;text-align:center;margin:8px auto}#bres:empty{display:none}#tip{margin-top:10px}
 #live{display:flex;gap:14px;align-items:center;max-width:480px;margin:12px auto 0}
 #lb{flex:none;width:92px;height:92px;border-radius:50%;background:var(--yel);color:var(--ink);display:grid;place-content:center;text-align:center;font-size:38px;font-weight:600;line-height:1;box-shadow:inset 0 -6px 0 #d9a400}
 #lb i{font-style:normal;font-size:16px;font-weight:500}
@@ -64,8 +61,8 @@ label{display:block;margin-bottom:12px}
   <div class="row"><h2 id="who"></h2><button id="leave">เปลี่ยนรอบ/ชื่อ</button></div>
   <p id="goal"></p>
   <div id="live" hidden><div id="lb" aria-live="polite"></div><div><p id="lm"></p><p id="lp"></p></div></div>
-  <div id="win" role="status" hidden><strong>ปิงโก!</strong>ตะโกนดังๆ แล้วบอกชื่อให้พิธีกรตรวจ</div>
   <div class="card" id="card"></div>
+  <button id="bb" type="button">ปิงโก!</button><p id="bres" role="status"></p>
   <p id="tip" role="status"></p>
   <div id="nx" hidden><button id="nxb" class="go" type="button">รอบถัดไป</button>
    <div id="nxp" class="panel" hidden><p>พิธีกรเริ่มรอบใหม่แล้วใช่ไหม? เลือกกติกาตามที่ขึ้นจอ</p>
@@ -89,7 +86,7 @@ dialog .card{padding:0;max-width:300px}
 dialog .card span{font-size:18px}dialog .card .free{font-size:13px}
 #pats{display:grid;gap:10px}
 </style>
-<dialog id="dNew" aria-labelledby="t1"><h2 id="t1">เริ่มรอบใหม่</h2><p>เลขเดิมจะถูกล้าง เลือกกติกาเพื่อเริ่มเลย</p>
+<dialog id="dNew" aria-labelledby="t1"><h2 id="t1">รอบถัดไป</h2><p>เลขเดิมจะถูกล้าง เลือกกติกาเพื่อเริ่มเลย</p>
  <div id="pats"><button class="go" type="button" data-p="1">ครบ 1 แถว</button><button class="go" type="button" data-p="2">ครบ 4 มุม</button><button class="go" type="button" data-p="3">เต็มทั้งการ์ด</button></div>
  <button class="x" type="button">ยกเลิก</button></dialog>
 <dialog id="dChk" aria-labelledby="t2"><h2 id="t2">ตรวจคนที่ปิงโก</h2>
@@ -132,6 +129,8 @@ dialog .card span{font-size:18px}dialog .card .free{font-size:13px}
 #scode{font-size:12vmin!important;line-height:1.05!important;font-weight:600;color:var(--yel);letter-spacing:.06em}
 #sbtn{display:grid;grid-template-columns:1fr 1fr;gap:1.2vmin;width:min(100%,64vmin);margin:2.4vmin auto 0}
 #sbtn button{padding:6px 8px;min-height:44px;font-size:max(15px,2.5vmin)}
+#sbtn #bNew{background:#fff;color:var(--ink);font-weight:600}
+#toast{position:fixed;left:50%;top:4vmin;transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ink);color:#fff;border-radius:2vmin;padding:2vmin 4vmin;font-size:max(18px,5vmin);line-height:1.3;font-weight:500;text-align:center;overflow-wrap:anywhere;box-shadow:0 0 0 .8vmin var(--yel)}
 #sbtn #sdraw{grid-column:1/-1;font-size:max(20px,4.4vmin);min-height:max(56px,9vmin)}
 #swin{position:fixed;inset:0;background:var(--yel);color:var(--ink);display:grid;place-content:center;text-align:center;overflow:hidden;padding:4vmin}
 #swin b{font-size:24vmin;line-height:1.2;font-weight:600;color:var(--red)}
@@ -140,16 +139,23 @@ dialog .card span{font-size:18px}dialog .card .free{font-size:13px}
 #swin i{position:absolute;top:-6vmin;width:2.4vmin;height:4vmin;animation:fall 4s linear infinite}
 @keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
 @media(min-aspect-ratio:1/1){#sright{min-height:0}#slobby{flex:1 1 0;min-height:0}#screen{grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh;grid-template-columns:minmax(0,4fr) minmax(0,7fr)}#sball{width:min(46vmin,31vw);margin:0 auto}#sball b{font-size:min(23vmin,15vw)}}
+/* มือถือแนวนอน: จอเตี้ย ย่อลูกบอลให้ปุ่มอยู่ในจอครบ */
+@media(min-aspect-ratio:1/1) and (max-height:480px){#screen{padding:8px;gap:8px}#sleft{justify-content:flex-start}#slast{display:none}
+#sball{width:min(calc(100dvh - 176px),28vw);min-width:84px;box-shadow:inset 0 -6px 0 #d9a400,0 4px 0 var(--deep)}#sball i{font-size:16px}#sball b{font-size:min(calc(50dvh - 92px),13vw)}
+#sbtn{width:100%;margin-top:12px;gap:6px;grid-template-columns:repeat(4,1fr)}#sbtn button{padding:2px;font-size:13px;line-height:1.2;min-height:44px}
+#sbtn #sdraw,#sbtn #bNew{grid-column:span 2;font-size:18px;min-height:52px;border-radius:12px}#sfull{grid-column:auto!important}
+#sright{gap:8px}#sinfo{gap:12px}#sboard{padding:4px;gap:2px}#sboard>*{min-height:0}#sinfo p{font-size:13px}#sqr{width:min(34vh,120px)}#scode{font-size:34px!important}#snames{height:28vh}}
 </style>
 <section id="screen" hidden>
  <div id="sleft"><div id="sball" aria-live="polite"><i id="sl"></i><b id="sn"></b></div><div id="slast"></div>
-  <div id="sbtn"><button id="sdraw" class="go">จับเลข</button><button id="bNew">เริ่มรอบใหม่</button><button id="bChk">ตรวจปิงโก</button><button id="bPl">ผู้เล่น</button><button id="undo">ย้อนเลขล่าสุด</button><button id="sfull" style="grid-column:1/-1">เต็มจอ</button></div></div>
+  <div id="sbtn"><button id="sdraw" class="go">จับเลข</button><button id="bNew">รอบถัดไป</button><button id="bChk">ตรวจปิงโก</button><button id="bPl">ผู้เล่น</button><button id="undo">ย้อนเลขล่าสุด</button><button id="sfull" style="grid-column:1/-1">เต็มจอ</button></div></div>
  <div id="sright">
   <div id="slobby" hidden><h2 id="slh"></h2><div id="slob" class="fit"></div></div>
   <div id="sboard"></div>
   <div id="sinfo"><div id="sqr"></div><div><p id="stip">สแกนเข้าเล่น รหัสรอบ</p><p id="scode"></p><p id="sgoal"></p><p id="scnt"></p><p id="net" role="status"></p></div><div id="snames" class="fit"></div></div>
  </div>
- <div id="swin" role="status" hidden><b>ปิงโก!</b><span id="sname"></span><div><button id="sclose">เล่นต่อ</button><button id="wNew">เริ่มรอบใหม่</button></div></div>
+ <div id="toast" role="status" hidden></div>
+ <div id="swin" role="status" hidden><b>ปิงโก!</b><span id="sname"></span><div><button id="sclose">เล่นต่อ</button><button id="wNew">รอบถัดไป</button></div></div>
 </section>
 </main>
 <script>/* qrcode-generator, MIT, Kazuhiko Arase */
@@ -2451,13 +2457,19 @@ var qrcode = function() {
     return qrcode;
 }));
 </script>
+<script src="mqtt.min.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),L='BINGO',KEY='bingo-live-v1',DB=DATABASE_URL.trim().replace(/\/+$/,'');
+const $=i=>document.getElementById(i),L='BINGO',KEY='bingo-live-v1';
+// ตัวกลางส่งข้อความสาธารณะ ต่อพร้อมกันสองที่ ที่ไหนล่มก็ยังเล่นได้ ข้อความเปิดเผย จึงส่งเฉพาะชื่อเล่น รหัสรอบ และเลข
+const BROKERS=window.BINGO_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const GOAL={1:'ครบ 1 แถว (นอน ตั้ง หรือทแยง)',2:'ครบ 4 มุม',3:'เต็มทั้งการ์ด'};
 let S={code:'',name:'',joined:false,marks:{},host:null};
 const rnd=n=>{const a=new Uint32Array(1);const m=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=m);return a[0]%n};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const isHost=()=>location.hash==='#host'||location.hash==='#screen';
+// แท็บพิธีกรบันทึกเฉพาะส่วนพิธีกร แท็บผู้เล่นบันทึกเฉพาะส่วนผู้เล่น จึงเปิดคู่กันในเครื่องเดียวได้
+const save=()=>{try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');localStorage.setItem(KEY,JSON.stringify(isHost()?{...S,...o,host:S.host}:{...S,host:o.host||S.host}))}catch(e){}};
+const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
 const norm=s=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
 // การ์ดคำนวณจากรหัสรอบ + ชื่อ พิธีกรจึงสร้างการ์ดเดียวกันมาตรวจได้
 function cardOf(code,name){
@@ -2470,58 +2482,72 @@ function cardOf(code,name){
 const I=[0,1,2,3,4];
 const LINES=[...I.map(r=>I.map(c=>r*5+c)),...I.map(c=>I.map(r=>r*5+c)),I.map(i=>i*6),I.map(i=>4+i*4)];
 const wins=(p,on)=>p==='1'?LINES.some(l=>l.every(on)):p==='2'?[0,4,20,24].every(on):[...Array(25).keys()].every(on);
+const need=(p,on)=>{const m=l=>l.filter(i=>!on(i)).length;return p==='1'?Math.min(...LINES.map(m)):p==='2'?m([0,4,20,24]):m([...Array(25).keys()])};
 const head=[...L].map(x=>`<b>${x}</b>`).join('');
 
-// ---- รับเลขสดฝั่งผู้เล่น ----
-let es=null,esCode='',live=null,retry=0;
-const TIP=()=>DB?'แตะเลขบนการ์ดเมื่อเลขออก แตะซ้ำเพื่อยกเลิก':'แตะตัวเลขเมื่อพิธีกรประกาศ แตะซ้ำเพื่อยกเลิก';
-function stop(){es?.close();es=null;esCode='';live=null;clearTimeout(retry)}
-function listen(){
-  if(!DB||!S.joined){stop();return}
-  if(es&&esCode===S.code&&es.readyState!==2)return;
-  const keep=esCode===S.code?live:null;stop();live=keep;esCode=S.code;
-  es=new EventSource(DB+'/rooms/'+S.code+'/pub.json');
-  es.addEventListener('put',e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.path!=='/')return;
-    const v=m.data;if(v?.s)reg(v.s);live=v?{d:String(v.d||'').split(',').map(Number).filter(n=>n>0&&n<76)}:{none:true,d:[]};
-    if(v&&/^[123]\d{3}$/.test(v.next||'')&&v.next!==S.code){S.code=v.next;S.marks={};$('code').value=S.code;save();play();$('tip').textContent='เริ่มรอบใหม่แล้ว ได้การ์ดใบใหม่!';return}
-    showLive();status()});
-  es.onerror=()=>{$('lm').textContent='สัญญาณหลุด กำลังต่อใหม่...';if(es&&es.readyState===2){clearTimeout(retry);retry=setTimeout(listen,3000)}};
-  showLive()}
-// ---- ลงชื่อผู้เล่น (ชื่อละครั้งต่อรอบ ชื่อซ้ำจะถูกปฏิเสธ) ----
-const nid=n=>Array.from(new TextEncoder().encode(norm(n)),x=>x.toString(16).padStart(2,'0')).join('');
-let regBusy=false,regT=0;
-async function reg(ss){
-  const code=S.code,name=S.name,key=code+'|'+ss+'|'+norm(name);if(!/^[0-9a-f]+$/.test(ss)||S.reg===key||regBusy)return;
-  regBusy=true;clearTimeout(regT);const tried=S.regTry===key;S.regTry=key;save();let again=false;
-  try{const q=await fetch(DB+'/players/'+code+'/'+ss+'/'+nid(name)+'.json?print=silent',{method:'PUT',body:JSON.stringify(name),signal:AbortSignal.timeout?.(10000)});
-    const same=S.joined&&S.code===code&&S.name===name;
-    if(q.ok||(q.status===401&&tried)){if(same){S.reg=key;save()}}
-    else if(q.status===401){S.regTry='';if(same){S.joined=false;save();play();$('err').textContent='ชื่อ "'+name+'" มีคนใช้แล้วในรอบนี้ ลองเปลี่ยนชื่อหรือเติมนามสกุลย่อ'}}
-    else again=true}catch(e){again=true}
-  regBusy=false;if(again)regT=setTimeout(()=>{if(S.joined&&S.code===code)reg(ss)},4000)}
+// ---- ช่องทางส่งข้อความ: up = มือถือถึงจอ, st = เลขที่ออก, re = ผลตรวจ ----
+const T=(c,k)=>'armducky-bingo/v1/'+c+'/'+k;
+let nets=[],subs=[],seen=new Set();
+const online=()=>nets.some(c=>c.connected);
+function connect(){if(nets.length||!window.mqtt)return;
+  nets=BROKERS.map(u=>{const c=mqtt.connect(u,{clientId:'bingo'+hex(8),queueQoSZero:false,reconnectPeriod:3000,connectTimeout:10000,keepalive:30});
+    c.on('connect',()=>{const go=()=>{hello();netUI()};subs.length?c.subscribe(subs,go):go()});
+    c.on('close',netUI);c.on('error',()=>{});
+    c.on('message',(t,b)=>{let m;try{m=JSON.parse(b.toString())}catch(e){return}
+      if(!m||typeof m.q!=='string'||seen.has(m.q))return;if(seen.size>5000)seen.clear();seen.add(m.q);
+      const p=/\/(\d{4})\/(up|st|re)$/.exec(t);if(p)(isHost()?hostGot:playGot)(p[1],p[2],m)});
+    return c})}
+function listenTo(L){const add=L.filter(x=>!subs.includes(x)),del=subs.filter(x=>!L.includes(x));subs=L;
+  for(const c of nets)if(c.connected){if(del.length)c.unsubscribe(del);if(add.length)c.subscribe(add)}}
+function send(c,k,m){const x=JSON.stringify({...m,q:hex(6)});for(const n of nets)if(n.connected)n.publish(T(c,k),x)}
+function hello(){if(isHost()){if(S.host)pub(S.host.code)}else if(S.joined)send(S.code,'up',{t:'hi',id:S.id,n:S.name})}
+// ---- ฝั่งผู้เล่น ----
+let live=null,cur='',bt=0;
+const on=()=>!!live&&!live.lost;
+const TIP=()=>on()?'แตะเลขบนการ์ดเมื่อเลขออก แตะซ้ำเพื่อยกเลิก':'แตะตัวเลขเมื่อพิธีกรประกาศ แตะซ้ำเพื่อยกเลิก';
+function listen(){const k=S.joined?S.code+'|'+S.name:'';if(cur===k)return;cur=k;live=null;bres('');
+  listenTo(k?[T(S.code,'st'),T(S.code,'re')]:[]);if(k){connect();setTimeout(hello,150)}}
+function playGot(c,k,m){if(!S.joined||c!==S.code)return;
+  if(k==='st'){if(live&&!(m.v>=live.v))return;
+    const was=on();live={d:Array.isArray(m.d)?m.d.filter(n=>Number.isInteger(n)&&n>0&&n<76):[],v:+m.v||0,at:Date.now()};
+    if(/^[123]\d{3}$/.test(m.next||'')&&m.next!==S.code){S.code=m.next;S.marks={};$('code').value=S.code;save();play();$('tip').textContent='เริ่มรอบใหม่แล้ว ได้การ์ดใบใหม่!';scrollTo(0,0);return}
+    if(!was)$('tip').textContent=TIP();showLive();status()}
+  else if(k==='re'&&m.id===S.id){
+    if(m.r==='dup'){S.joined=false;save();play();$('err').textContent='ชื่อนี้มีคนใช้แล้ว ลองเปลี่ยนชื่อหรือเติมนามสกุลย่อ';return}
+    clearTimeout(bt);$('bb').disabled=false;
+    bres(m.r==='ok'?'ถูกต้อง! ชื่อขึ้นจอใหญ่แล้ว':'ยังไม่ปิงโกนะ ขาดอีก '+(+m.left||'?')+' ช่อง')}}
+const bres=t=>{$('bres').textContent=t;if(!t){clearTimeout(bt);$('bb').disabled=false}};
+$('bb').onclick=()=>{
+  if(!on()||!online())return bres('ยังไม่ได้ต่อกับจอใหญ่ ตะโกนบอกพิธีกรได้เลย');
+  bres('กำลังตรวจ...');$('bb').disabled=true;send(S.code,'up',{t:'bingo',id:S.id,n:S.name});
+  bt=setTimeout(()=>{$('bb').disabled=false;$('bres').textContent='จอใหญ่ยังไม่ตอบ กดอีกครั้งหรือตะโกนบอกพิธีกร'},6000)};
 function showLive(){
-  $('live').hidden=!DB;if(!DB)return;
-  const d=live?.d||[],n=d[d.length-1];
+  const o=on();$('live').hidden=!o;$('nx').hidden=o;if(!o)return;
+  const d=live.d,n=d[d.length-1];
   $('lb').innerHTML=n?`<i>${L[Math.floor((n-1)/15)]}</i>${n}`:'?';
-  $('lm').textContent=!live?'กำลังเชื่อมต่อ...':live.none?'ไม่พบรอบนี้ ตรวจรหัสกับพิธีกรอีกครั้ง':n?'ออกแล้ว '+d.length+' เลข ก่อนหน้านี้':'เชื่อมต่อแล้ว รอพิธีกรจับเลข';
+  $('lm').textContent=n?'ออกแล้ว '+d.length+' เลข'+(d.length>1?' ก่อนหน้านี้':''):'เชื่อมต่อแล้ว รอพิธีกรจับเลข';
   $('lp').textContent=d.slice(-6,-1).reverse().join('  ')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.joined&&DB){esCode='';listen()}});
-const called=n=>!DB||!!live?.d.includes(n);
+let tick=0;
+setInterval(()=>{tick++;if(isHost()){if(S.host&&online()){pub(S.host.code);const p=S.host.past;if(p?.length)pub(p[p.length-1])}return}
+  if(!S.joined)return;
+  if(on()&&Date.now()-live.at>26000){live.lost=true;$('tip').textContent=TIP();showLive();status()}
+  if(!on())hello()},8000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;for(const c of nets)if(!c.connected)c.reconnect();hello()});
+const called=n=>!on()||live.d.includes(n);
 const mk=()=>S.code+'|'+norm(S.name);
 function play(){
   $('join').hidden=S.joined;$('game').hidden=!S.joined;
   listen();if(!S.joined)return;
-  $('tip').textContent=TIP();$('nx').hidden=!!DB;$('nxp').hidden=true;$('nxb').hidden=false;
+  $('tip').textContent=TIP();showLive();$('nxp').hidden=true;$('nxb').hidden=false;
   const cd=cardOf(S.code,S.name),m=S.marks[mk()]||[];
   $('who').textContent=S.name+' · รอบ '+S.code;$('goal').textContent='กติกา: '+GOAL[S.code[0]];
   $('card').innerHTML=head+cd.map((n,i)=>n?`<button type="button" data-i="${i}" aria-pressed="${m.includes(i)}" class="${m.includes(i)?'on':''}">${n}</button>`:'<span class="on free">ฟรี</span>').join('');
   status()}
-function status(){const m=S.marks[mk()]||[];const cd=cardOf(S.code,S.name);$('win').hidden=!wins(S.code[0],i=>i===12||(m.includes(i)&&called(cd[i])))}
+function status(){const m=S.marks[mk()]||[];const cd=cardOf(S.code,S.name),w=wins(S.code[0],i=>i===12||(m.includes(i)&&called(cd[i])));$('bb').classList.toggle('hot',w);$('bb').textContent=w?'ครบแล้ว กดปิงโกเลย!':'ปิงโก!'}
 $('card').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   const i=+b.dataset.i,m=S.marks[mk()]||[],on=!m.includes(i);
   if(on&&!called(+b.textContent)){$('tip').textContent='เลข '+b.textContent+' ยังไม่ออกนะ';return}
-  $('tip').textContent=TIP();
+  $('tip').textContent=TIP();if(!$('bb').disabled)bres('');
   S.marks={[mk()]:on?[...m,i]:m.filter(x=>x!==i)};
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);status();save()};
 $('form').onsubmit=e=>{e.preventDefault();
@@ -2536,39 +2562,44 @@ $('nxp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.d
   else{$('nxp').hidden=true;$('nxb').hidden=false}};
 $('leave').onclick=()=>{S.joined=false;$('code').value='';$('name').value=S.name;save();play()};
 
-const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
 // รหัสรอบถัดไป = เลข 3 ตัวท้ายบวก 1 มือถือจึงไปรอบใหม่ได้เองโดยไม่ต้องสแกน
 const nextCode=(c,p)=>p+String((+c.slice(1)+1)%1000).padStart(3,'0');
-const newRound=p=>{const o=S.host,c=o?nextCode(o.code,p):p+String(rnd(1000)).padStart(3,'0');S.host={code:c,drawn:[],k:hex(16),s:hex(8),names:o?.names||[],hide:[],again:!!o,n:0,up:false}};
-// ---- ส่งเลขขึ้นฐานข้อมูลฝั่งพิธีกร ทีละครั้ง ส่งสถานะล่าสุดเสมอ ----
-let busy=false,dirty=false,prev=null,again=0;
-const put=(H,next)=>{H.n=Math.max(Date.now(),H.n+1);save();const n=String(H.n);
-  return fetch(DB+'/rooms/'+H.code+'.json?print=silent',{method:'PUT',signal:AbortSignal.timeout?.(10000),body:JSON.stringify({k:H.k,n,w:H.k+n,pub:{t:{'.sv':'timestamp'},d:H.drawn.join(','),s:H.s,...(next?{next}:{})}})})};
-async function push(){
-  if(!DB)return
-  if(busy){dirty=true;return}
-  busy=true;dirty=false;clearTimeout(again);const H=S.host;
-  try{const r=await put(H);
-    if(!r.ok){
-      if(r.status===401&&!H.up&&!H.drawn.length&&(H.tries=(H.tries||0)+1)<5){const t=H.tries;newRound(H.code[0]);S.host.tries=t;dirty=true;host()}
-      else throw new Error(r.status)}
-    else{H.up=true;save();people();$('net').textContent='เลขขึ้นมือถือทุกคนแล้ว';
-      if(prev&&H===S.host){const q=await put(prev,H.code);if(q.ok||q.status===401)prev=null;else throw new Error(q.status)}}
-  }catch(e){$('net').textContent=e.message==='401'?'ฐานข้อมูลไม่อนุญาต ตรวจว่าวางกฎ (Rules) และกด Publish แล้ว':'ส่งเลขไม่สำเร็จ กำลังลองใหม่...';again=setTimeout(push,4000)}
-  busy=false;if(dirty)push()}
-// ---- รายชื่อผู้เล่นบนหน้าพิธีกรและจอใหญ่ ----
-let PL={},pes=null,pkey='',pt=0;
-function people(){
-  const H=S.host,k=H.code+'/'+H.s;if(!DB||!H.up||(pkey===k&&pes&&pes.readyState!==2))return;
-  if(pkey!==k)PL={};pes?.close();pkey=k;pes=new EventSource(DB+'/players/'+k+'.json');
-  const on=patch=>e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.path==='/'){if(!patch)PL={};Object.assign(PL,m.data||{})}
-    else{const id=m.path.slice(1);if(m.data===null)delete PL[id];else PL[id]=m.data}
-    names()};
-  pes.addEventListener('put',on(false));pes.addEventListener('patch',on(true));
-  pes.onerror=()=>{if(pes.readyState===2){clearTimeout(pt);pt=setTimeout(people,3000)}}}
-const list=()=>{const H=S.host,seen=new Set(H.hide||[]),out=[];
-  for(const n of[...(H.names||[]),...Object.values(PL)]){if(typeof n!=='string'||!n.trim())continue;const t=n.trim().slice(0,30),k=norm(t);if(!seen.has(k)){seen.add(k);out.push(t)}}return out};
+const newRound=p=>{const o=S.host,c=o?nextCode(o.code,p):p+String(rnd(1000)).padStart(3,'0');
+  S.host={code:c,drawn:[],names:o?.names||[],ids:o?.ids||{},hide:o?.hide||[],won:[],past:o?[...(o.past||[]),o.code].slice(-30):[],again:!!o}};
+// ---- ฝั่งพิธีกร: ส่งเลขล่าสุด รับชื่อ และตรวจคนกดปิงโก ----
+const pubT={};
+function pub(c){if(pubT[c])return;pubT[c]=setTimeout(()=>{delete pubT[c];const H=S.host;
+  if(c===H.code)send(c,'st',{v:Date.now(),d:rolling?H.drawn.slice(0,-1):H.drawn});
+  else if(H.past?.includes(c))send(c,'st',{v:Date.now(),d:[],next:H.code})},200)}
+function push(){const H=S.host;listenTo([H.code,...(H.past||[])].map(c=>T(c,'up')));connect();pub(H.code);const p=H.past;if(p?.length)pub(p[p.length-1])}
+function netUI(){if($('screen').hidden||!S.host)return;const o=online();
+  $('net').textContent=o?'● เชื่อมต่อมือถือแล้ว':'○ ยังไม่เชื่อมต่อมือถือ ให้ประกาศเลขเอง';host()}
+function hostGot(c,k,m){const H=S.host;if(k!=='up'||!H)return;
+  if(c!==H.code)return pub(c);
+  if(typeof m.id!=='string'||!/^[0-9a-f]{16}$/.test(m.id)||typeof m.n!=='string')return;
+  const n=m.n.trim().slice(0,30);if(!n)return;
+  if(!enlist(m.id,n))return send(c,'re',{id:m.id,r:'dup'});
+  if(m.t==='bingo')claim(c,m.id,n);else pub(c)}
+function enlist(id,n){const H=S.host,k=norm(n),ids=H.ids||={};H.names||=[];
+  if(Object.hasOwn(ids,k)&&ids[k]!==id)return false;
+  if(ids[k]===id||H.names.length>=500)return true;
+  for(const o of Object.keys(ids))if(ids[o]===id){delete ids[o];H.names=H.names.filter(x=>norm(x)!==o)}
+  ids[k]=id;if(!H.hide?.includes(k+'|'+id)&&!H.names.some(x=>norm(x)===k))H.names.push(n);
+  save();names();return true}
+const ask={};
+function claim(c,id,n){
+  if(rolling)return setTimeout(()=>claim(c,id,n),250);
+  const H=S.host;if(c!==H.code)return pub(c);
+  const cd=cardOf(c,n),f=i=>i===12||H.drawn.includes(cd[i]),left=need(c[0],f);
+  send(c,'re',{id,r:left?'no':'ok',left});
+  if(!left){if(!H.won?.includes(norm(n)))award(n)}
+  else if(!(Date.now()-ask[id]<4000)){ask[id]=Date.now();toast(n+' กดปิงโก แต่ยังไม่ครบ! ขาดอีก '+left+' ช่อง')}}
+// คนที่ปิงโกพร้อมกันหลายคนขึ้นจอด้วยกัน
+function award(n){const H=S.host;H.won=[...(H.won||[]),norm(n)];H.win=H.win?H.win+' · '+n:n;save();$('toast').hidden=true;
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();host()}
+let tt=0;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)};
+// ---- รายชื่อผู้เล่น ----
+const list=()=>S.host.names||[];
 // ย่อขนาดชื่อให้พอดีพื้นที่ ถ้ายังไม่พอจึงสรุปเป็น "และอีก N คน"
 function fit(el,L,max){
   const put=(k)=>{el.replaceChildren(...L.slice(0,k).map(n=>{const x=document.createElement('span');x.textContent=n;return x}));if(k<L.length){const x=document.createElement('span');x.textContent='และอีก '+(L.length-k)+' คน';el.append(x)}};
@@ -2579,19 +2610,19 @@ function names(){
   if($('screen').hidden)return;
   const L=list(),H=S.host,v=Math.min(innerWidth,innerHeight)/100;
   $('hc').textContent=L.length?L.length+' คน':'';
-  $('hhint').textContent=L.length?'แตะชื่อเพื่อเอาไปตรวจการ์ด แตะ × เพื่อเอาออกจากจอ':DB?'ชื่อจะขึ้นเองเมื่อมีคนรับการ์ด':'พิมพ์ชื่อแล้วกดเพิ่ม ชื่อจะขึ้นจอใหญ่';
+  $('hhint').textContent=L.length?'แตะชื่อเพื่อเอาไปตรวจการ์ด แตะ × เพื่อเอาออกจากจอ':online()?'ชื่อจะขึ้นเองเมื่อมีคนรับการ์ด':'พิมพ์ชื่อแล้วกดเพิ่ม ชื่อจะขึ้นจอใหญ่';
   $('hnames').replaceChildren(...L.map(n=>{const w=document.createElement('span'),a=document.createElement('button'),b=document.createElement('button');
     a.type=b.type='button';a.textContent=n;b.textContent='×';b.setAttribute('aria-label','เอา '+n+' ออก');
     a.onclick=()=>{$('dPl').close();openChk(n)};
-    b.onclick=()=>{H.names=(H.names||[]).filter(x=>norm(x)!==norm(n));if(Object.values(PL).some(x=>norm(String(x))===norm(n)))H.hide=[...(H.hide||[]),norm(n)];save();names()};
+    b.onclick=()=>{const k=norm(n),H=S.host;H.names=H.names.filter(x=>norm(x)!==k);if(H.ids?.[k]){H.hide=[...(H.hide||[]),k+'|'+H.ids[k]];delete H.ids[k]}save();names()};
     w.append(a,b);return w}));
   $('cl').replaceChildren(...L.map(n=>{const o=document.createElement('option');o.value=n;return o}));
   $('sinfo').classList.toggle('has',L.length>0&&H.drawn.length>0);
-  const lob=!H.drawn.length&&(DB||L.length>0);$('slobby').hidden=!lob;$('sboard').hidden=lob;
+  const lob=!H.drawn.length&&(online()||L.length>0);$('slobby').hidden=!lob;$('sboard').hidden=lob;
   $('slh').textContent=L.length?'ผู้เล่น '+L.length+' คน':'รอผู้เล่นสแกน QR เข้ามา';
   fit($('slob'),lob?L:[],7*v);fit($('snames'),lob?[]:L,3.6*v)}
 $('madd').onclick=()=>{const H=S.host,a=$('man').value.split(/[,،\n]+/).map(x=>x.trim().slice(0,30)).filter(Boolean),h=a.map(norm);
-  if(!a.length)return;H.hide=(H.hide||[]).filter(x=>!h.includes(x));H.names=[...(H.names||[]).filter(x=>!h.includes(norm(x))),...a.filter((x,i)=>h.indexOf(h[i])===i)];$('man').value='';save();names()};
+  if(!a.length)return;H.names=[...(H.names||[]).filter(x=>!h.includes(norm(x))),...a.filter((x,i)=>h.indexOf(h[i])===i)];$('man').value='';save();names()};
 let joinUrl='',rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>S.host&&names(),120)});document.fonts?.ready.then(()=>S.host&&names());
 function qr(){const u=location.href.split('#')[0]+'#'+S.host.code;if(joinUrl===u)return;joinUrl=u;
   const q=qrcode(0,'M');q.addData(u);q.make();$('sqr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true})}
@@ -2605,9 +2636,9 @@ function host(){
   const cur=rolling?0:d[d.length-1];
   $('sboard').innerHTML=[...L].map((x,r)=>`<b>${x}</b>`+Array.from({length:15},(_,i)=>{const n=r*15+i+1;return`<span class="${seen.includes(n)?'on':''}">${n}</span>`}).join('')).join('');
   if(cur)[...$('sboard').querySelectorAll('span')].find(x=>+x.textContent===cur)?.classList.add('now');
-  $('scode').textContent=H.code;$('stip').textContent=H.again&&!d.length&&!DB?'รอบใหม่! กด “รอบถัดไป” บนมือถือ หรือสแกน รหัสรอบ':'สแกนเข้าเล่น รหัสรอบ';$('sgoal').textContent='กติกา: '+GOAL[H.code[0]];$('scnt').textContent='ออกแล้ว '+seen.length+' จาก 75';
+  $('scode').textContent=H.code;$('stip').textContent=H.again&&!d.length&&!online()?'รอบใหม่! กด “รอบถัดไป” บนมือถือ หรือสแกน รหัสรอบ':'สแกนเข้าเล่น รหัสรอบ';$('sgoal').textContent='กติกา: '+GOAL[H.code[0]];$('scnt').textContent='ออกแล้ว '+seen.length+' จาก 75';
   $('slast').innerHTML=(rolling?seen.slice(-5):seen.slice(-6,-1)).reverse().map(n=>`<span>${n}</span>`).join('');
-  people();names();$('swin').hidden=!H.win;$('sname').textContent=H.win||'';
+  names();$('swin').hidden=!H.win;$('sname').textContent=H.win||'';
   $('sdraw').disabled=!!rolling||d.length>=75;$('undo').disabled=!!rolling||!d.length;$('bNew').disabled=$('bChk').disabled=!!rolling}
 const draw=()=>{const H=S.host,d=H.drawn,left=[];for(let n=1;n<76;n++)if(!d.includes(n))left.push(n);
   if(rolling||!left.length)return;d.push(left[rnd(left.length)]);H.win='';save();clr();roll(push)};
@@ -2634,20 +2665,20 @@ addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;let o;try{o=JS
   if(a&&a.code===o.host.code&&o.host.drawn.length===a.drawn.length+1&&!rolling)roll();else host()});
 let ua=0;const ud=()=>{clearTimeout(ua);ua=0;$('undo').textContent='ย้อนเลขล่าสุด'};
 $('undo').onclick=()=>{free();if(!ua){$('undo').textContent='แตะอีกครั้งเพื่อย้อน';ua=setTimeout(ud,4000);return}
-  ud();S.host.drawn.pop();S.host.win='';save();push();clr();host()};
+  ud();S.host.drawn.pop();S.host.win='';S.host.won=[];save();push();clr();host()};
 const clr=()=>{$('res').textContent='';$('cc').hidden=true};
 $('chk').onsubmit=e=>{e.preventDefault();const n=$('cn').value.trim();if(!n||rolling)return;
   const H=S.host,cd=cardOf(H.code,n),on=i=>i===12||H.drawn.includes(cd[i]),ok=wins(H.code[0],on);
-  if(ok){H.win=n;save();$('dChk').close();host();return}
+  if(ok){H.win='';award(n);return}
   $('res').textContent='ยังไม่ปิงโก เช็กตัวสะกดชื่อและเลขที่กดอีกครั้ง';
   $('cc').innerHTML=head+cd.map((x,i)=>`<span class="${on(i)?'on':''}${x?'':' free'}">${x||'ฟรี'}</span>`).join('');$('cc').hidden=false};
 $('pats').onclick=e=>{const p=e.target.closest('button')?.dataset.p;if(!p||rolling)return;
-  prev=S.host.up?S.host:null;newRound(p);save();push();clr();$('cn').value='';ud();$('dNew').close();host()};
+  $('toast').hidden=true;newRound(p);save();push();clr();$('cn').value='';ud();$('dNew').close();host()};
 
 $('swin').insertAdjacentHTML('beforeend',Array.from({length:26},(_,i)=>`<i style="left:${i*4}%;background:${['#c4122f','#0b7f86','#fff'][i%3]};animation-delay:-${(i*1.7)%4}s"></i>`).join(''));
-function route(){const h=location.hash==='#host'||location.hash==='#screen',c=/^#([123]\d{3})$/.exec(location.hash)?.[1];
+function route(){const h=isHost(),c=/^#([123]\d{3})$/.exec(location.hash)?.[1];
   if(c){if(c!==S.code){S.code=c;S.joined=false;save()}$('code').value=c;history.replaceState(null,'',location.pathname+location.search);play()}
-  if(h){if(!S.host)newRound('1');S.host.s??=hex(8);save();$('screen').hidden=false;host();push()}
+  if(h){if(!S.host)newRound('1');save();$('screen').hidden=false;host();push();netUI()}
   else for(const d of document.querySelectorAll('dialog[open]'))d.close();
   $('screen').hidden=!h;document.body.classList.toggle('scr',h);$('play').hidden=h;if(h)names()}
 addEventListener('hashchange',route);
@@ -2655,7 +2686,7 @@ $('balls').innerHTML=[['B',7,60,100,46,'#ffd23f','#d9a400'],['I',22,152,76,50,'#
 function start(d){
   try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o}}catch(e){}
   if(d&&d.marks)S={...S,...d};
-  $('code').value=S.code;$('name').value=S.name;
+  S.id??=hex(8);if(S.host)S.host.names=(S.host.names||[]);$('code').value=S.code;$('name').value=S.name;
   save();play();route()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
