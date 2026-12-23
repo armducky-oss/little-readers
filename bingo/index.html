@@ -45,6 +45,7 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
 .card .free{font-size:15px}
 #win{background:var(--yel);color:var(--ink);text-align:center;border-radius:18px;padding:14px;max-width:480px;margin:12px auto}
 #win strong{display:block;font-size:40px;line-height:1.2;font-weight:600}
+#nx{max-width:480px;margin:14px auto}#nxp button{display:block;width:100%;margin-top:8px}#nxp button[data-p=""]{background:#fde9ec;color:var(--ink)}
 #live{display:flex;gap:14px;align-items:center;max-width:480px;margin:12px auto 0}
 #lb{flex:none;width:92px;height:92px;border-radius:50%;background:var(--yel);color:var(--ink);display:grid;place-content:center;text-align:center;font-size:38px;font-weight:600;line-height:1;box-shadow:inset 0 -6px 0 #d9a400}
 #lb i{font-style:normal;font-size:16px;font-weight:500}
@@ -70,6 +71,9 @@ nav a[aria-current]{background:#fff;color:var(--ink)}
   <div id="win" role="status" hidden><strong>ปิงโก!</strong>ตะโกนดังๆ แล้วบอกชื่อให้พิธีกรตรวจ</div>
   <div class="card" id="card"></div>
   <p id="tip" role="status"></p>
+  <div id="nx" hidden><button id="nxb" class="go" type="button">รอบถัดไป</button>
+   <div id="nxp" class="panel" hidden><p>พิธีกรเริ่มรอบใหม่แล้วใช่ไหม? เลือกกติกาตามที่ขึ้นจอ</p>
+    <button type="button" data-p="1">ครบ 1 แถว</button><button type="button" data-p="2">ครบ 4 มุม</button><button type="button" data-p="3">เต็มทั้งการ์ด</button><button type="button" data-p="">ยังไม่เปลี่ยน</button></div></div>
  </div>
 </section>
 
@@ -165,7 +169,7 @@ textarea{display:block;width:100%;font:inherit;border:2px solid #d9a5ad;border-r
  <div id="sright">
   <div id="slobby" hidden><h2 id="slh"></h2><div id="slob" class="fit"></div></div>
   <div id="sboard"></div>
-  <div id="sinfo"><div id="sqr"></div><div><p>สแกนเข้าเล่น รหัสรอบ</p><p id="scode"></p><p id="sgoal"></p><p id="scnt"></p>
+  <div id="sinfo"><div id="sqr"></div><div><p id="stip">สแกนเข้าเล่น รหัสรอบ</p><p id="scode"></p><p id="sgoal"></p><p id="scnt"></p>
    <div id="sbtn"><button id="sdraw">จับเลข</button><button id="sfull">เต็มจอ</button></div></div><div id="snames" class="fit"></div></div>
  </div>
  <div id="swin" role="status" hidden><b>ปิงโก!</b><span id="sname"></span><button id="sclose">เล่นต่อ</button></div>
@@ -2531,7 +2535,7 @@ const mk=()=>S.code+'|'+norm(S.name);
 function play(){
   $('join').hidden=S.joined;$('game').hidden=!S.joined;
   listen();if(!S.joined)return;
-  $('tip').textContent=TIP();
+  $('tip').textContent=TIP();$('nx').hidden=!!DB;$('nxp').hidden=true;$('nxb').hidden=false;
   const cd=cardOf(S.code,S.name),m=S.marks[mk()]||[];
   $('who').textContent=S.name+' · รอบ '+S.code;$('goal').textContent='กติกา: '+GOAL[S.code[0]];
   $('card').innerHTML=head+cd.map((n,i)=>n?`<button type="button" data-i="${i}" aria-pressed="${m.includes(i)}" class="${m.includes(i)?'on':''}">${n}</button>`:'<span class="on free">ฟรี</span>').join('');
@@ -2549,10 +2553,16 @@ $('form').onsubmit=e=>{e.preventDefault();
   if(!n)return $('err').textContent='ใส่ชื่อก่อนนะ';
   $('err').textContent='';S.code=c;S.name=n;S.joined=true;save();play();scrollTo(0,0)};
 for(const k of['code','name'])$(k).oninput=()=>{S[k]=$(k).value;save()};
+$('nxb').onclick=()=>{$('nxp').hidden=false;$('nxb').hidden=true;$('nxp').scrollIntoView({block:'end'})};
+$('nxp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;
+  if(p){S.code=nextCode(S.code,p);$('code').value=S.code;save();play();$('tip').textContent='ได้การ์ดใบใหม่แล้ว เช็กว่ารหัสรอบ '+S.code+' ตรงกับบนจอ';scrollTo(0,0)}
+  else{$('nxp').hidden=true;$('nxb').hidden=false}};
 $('leave').onclick=()=>{S.joined=false;$('code').value='';$('name').value=S.name;save();play()};
 
 const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
-const newRound=p=>{let c;do c=p+String(rnd(1000)).padStart(3,'0');while(S.host&&c===S.host.code);S.host={code:c,drawn:[],k:hex(16),s:hex(8),names:S.host?.names||[],hide:[],n:0,up:false}};
+// รหัสรอบถัดไป = เลข 3 ตัวท้ายบวก 1 มือถือจึงไปรอบใหม่ได้เองโดยไม่ต้องสแกน
+const nextCode=(c,p)=>p+String((+c.slice(1)+1)%1000).padStart(3,'0');
+const newRound=p=>{const o=S.host,c=o?nextCode(o.code,p):p+String(rnd(1000)).padStart(3,'0');S.host={code:c,drawn:[],k:hex(16),s:hex(8),names:o?.names||[],hide:[],again:!!o,n:0,up:false}};
 // ---- ส่งเลขขึ้นฐานข้อมูลฝั่งพิธีกร ทีละครั้ง ส่งสถานะล่าสุดเสมอ ----
 let busy=false,dirty=false,prev=null,again=0;
 const put=(H,next)=>{H.n=Math.max(Date.now(),H.n+1);save();const n=String(H.n);
@@ -2620,7 +2630,7 @@ function host(){
   $('board').innerHTML=[...L].map((x,r)=>`<b>${x}</b>`+Array.from({length:15},(_,i)=>{const n=r*15+i+1;return`<span class="${seen.includes(n)?'on':''}">${n}</span>`}).join('')).join('');
   $('sboard').innerHTML=$('board').innerHTML;
   if(cur)[...$('sboard').querySelectorAll('span')].find(x=>+x.textContent===cur)?.classList.add('now');
-  $('scode').textContent=H.code;$('sgoal').textContent=$('hgoal').textContent;$('scnt').textContent=$('cnt').textContent;
+  $('scode').textContent=H.code;$('stip').textContent=H.again&&!d.length&&!DB?'รอบใหม่! กด “รอบถัดไป” บนมือถือ หรือสแกน รหัสรอบ':'สแกนเข้าเล่น รหัสรอบ';$('sgoal').textContent=$('hgoal').textContent;$('scnt').textContent=$('cnt').textContent;
   $('slast').innerHTML=(rolling?seen.slice(-5):seen.slice(-6,-1)).reverse().map(n=>`<span>${n}</span>`).join('');
   people();names();$('swin').hidden=!H.win;$('sname').textContent=H.win||'';
   $('sdraw').disabled=$('draw').disabled=!!rolling||d.length>=75;$('undo').disabled=!!rolling||!d.length;$('fresh').disabled=!!rolling}
