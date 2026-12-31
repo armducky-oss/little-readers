@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>ใครคือสปาย</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#0b4f55;--deep:#06343a;--acc:#ff9f43;--ink:#07282c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:#fff;font:17px/1.55 Mitr,"Noto Sans Thai",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:480px;margin:auto;padding:20px 16px 40px}
+h1{font-size:44px;line-height:1.2;font-weight:600;margin:8px 0 4px;text-align:center}
+h2{font-size:21px;font-weight:500;margin:0 0 10px}p{margin:0}
+.sub{text-align:center;margin-bottom:20px}
+.panel{background:#fff;color:var(--ink);border-radius:20px;padding:18px;margin-bottom:16px}
+button,input{font:inherit;border:0;border-radius:14px;min-height:50px;padding:8px 16px}
+button{background:var(--deep);color:#fff;cursor:pointer}
+.go{background:var(--acc);color:var(--ink);font-weight:600;font-size:20px;width:100%;min-height:58px}
+input{width:100%;border:2px solid #9cc4c7;color:var(--ink);background:#fff;font-size:26px;text-align:center;letter-spacing:.15em;margin-bottom:10px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.nums button{background:#dff0f1;color:var(--ink);font-size:22px;padding:0}
+.nums .on{background:var(--acc);font-weight:600}
+.err{color:#b3261e;min-height:1.5em}
+#rc{font-size:60px;line-height:1.1;font-weight:600;letter-spacing:.08em;color:var(--acc);text-align:center}
+#qr svg{display:block;width:210px;height:auto;margin:0 auto 6px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+#hold{width:100%;height:270px;border-radius:26px;background:var(--deep);display:grid;place-content:center;text-align:center;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;margin:14px 0;padding:16px}
+#hold.show{background:var(--acc);color:var(--ink)}
+#hold b{font-size:48px;line-height:1.25;font-weight:600;display:block;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.top b{font-weight:600;font-size:22px}
+ol{margin:0;padding-left:1.3em}li{margin-bottom:6px}
+#ans b{font-size:30px;font-weight:600}
+.gap{margin-bottom:14px}
+</style></head><body><main>
+<section id="home">
+ <svg viewBox="0 0 480 150" width="100%" aria-hidden="true"><g fill="#06343a"><path d="M20 150c0-46 24-66 52-66s52 20 52 66z"/><circle cx="72" cy="56" r="30"/><path d="M356 150c0-46 24-66 52-66s52 20 52 66z"/><circle cx="408" cy="56" r="30"/></g><path d="M172 150c0-50 30-72 68-72s68 22 68 72z" fill="#ff9f43"/><circle cx="240" cy="52" r="34" fill="#ffd9ae"/><path d="M180 40h120l-14-8-10-26q-36-12-72 0l-10 26z" fill="#07282c"/><path d="M208 46h28v12a14 11 0 0 1-28 0zM244 46h28v12a14 11 0 0 1-28 0z" fill="#07282c"/></svg>
+ <h1>ใครคือสปาย</h1><p class="sub">มีคนหนึ่งได้คำไม่เหมือนเพื่อน จับให้ได้!</p>
+ <div class="panel"><h2>ตั้งวงใหม่ (คนเดียวกดพอ)</h2><p class="gap">เล่นกี่คน</p><div class="nums" id="ns"></div><button class="go" id="mk">ตั้งวง</button></div>
+ <form class="panel" id="jf"><h2>เข้าวงเพื่อน</h2><label for="jc">รหัสวง 4 หลัก</label><input id="jc" inputmode="numeric" maxlength="4" autocomplete="off"><p class="err" id="je" role="alert"></p><button class="go">เข้าวง</button></form>
+</section>
+<section id="lobby" hidden>
+ <p style="text-align:center">รหัสวง</p><p id="rc"></p><p class="sub" id="ln"></p>
+ <div class="panel"><h2>คุณเป็นคนที่เท่าไร</h2><p class="gap">นับวนตามที่นั่ง 1, 2, 3… ห้ามซ้ำกัน</p><div class="nums" id="ss"></div></div>
+ <div class="panel" style="text-align:center"><h2>ให้เพื่อนสแกนเข้าวง</h2><div id="qr"></div></div>
+ <button id="out" style="width:100%">ออกจากวง</button>
+</section>
+<section id="play" hidden>
+ <div class="top"><b id="me"></b><span id="rd"></span></div>
+ <button id="hold" type="button"><span id="ht"></span></button>
+ <p id="st" class="gap" style="text-align:center;font-weight:500;font-size:19px"></p>
+ <button class="go gap" id="next">รอบถัดไป</button>
+ <div class="row gap"><button id="rev">เฉลย</button><button id="back">รอบก่อน</button><button id="seat">เปลี่ยนที่นั่ง</button></div>
+ <div class="panel" id="ans" role="status" hidden></div>
+ <div class="panel"><h2>วิธีเล่น</h2><ol><li>แอบดูคำของตัวเอง อย่าให้ใครเห็น</li><li>ผลัดกันใบ้คนละประโยค วนให้ครบ 2 รอบ ห้ามพูดคำนั้นตรงๆ</li><li>นับ 1 2 3 แล้วชี้คนที่คิดว่าเป็นสปายพร้อมกัน</li><li>กดเฉลย จับถูกเพื่อนชนะ จับผิดสปายชนะ</li></ol><p style="margin-top:8px">สปายไม่รู้ตัวว่าเป็นสปาย ฟังเพื่อนใบ้แล้วเดาเอาเอง ก่อนเริ่มทุกรอบเช็กว่ารหัสรอบตรงกันทุกคน</p></div>
+</section>
+</main>
+<script src="qrcode.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='spy-v1';
+const W='ส้มตำ/ยำวุ้นเส้น|ชาเย็น/กาแฟเย็น|ข้าวมันไก่/ข้าวหมูแดง|ผัดไทย/หอยทอด|ก๋วยเตี๋ยว/บะหมี่กึ่งสำเร็จรูป|พิซซ่า/แฮมเบอร์เกอร์|หมูกระทะ/ชาบู|ทุเรียน/ขนุน|มะม่วง/มะละกอ|แตงโม/แคนตาลูป|ไอศกรีม/น้ำแข็งไส|โดนัท/ขนมครก|ไข่เจียว/ไข่ดาว|ปาท่องโก๋/ซาลาเปา|ช็อกโกแลต/ลูกอม|ช้าง/ฮิปโป|แมว/กระต่าย|เสือ/สิงโต|จระเข้/ตะกวด|ไก่/เป็ด|ผีเสื้อ/แมลงปอ|ปลาฉลาม/ปลาวาฬ|ลิง/หมี|ยุง/แมลงวัน|เต่า/หอยทาก|หมอ/พยาบาล|ตำรวจ/ทหาร|ครู/ติวเตอร์|นักร้อง/นักแสดง|เชฟ/แม่ค้าข้าวแกง|นักบิน/คนขับรถทัวร์|ช่างตัดผม/ช่างแต่งหน้า|ทะเล/สระว่ายน้ำ|ภูเขา/น้ำตก|โรงพยาบาล/คลินิก|โรงเรียน/มหาวิทยาลัย|ตลาดนัด/ห้างสรรพสินค้า|วัด/พิพิธภัณฑ์|สนามบิน/สถานีรถไฟ|โรงหนัง/คอนเสิร์ต|รถเมล์/รถไฟฟ้า|มอเตอร์ไซค์/จักรยาน|เครื่องบิน/เฮลิคอปเตอร์|เรือ/เจ็ตสกี|พัดลม/แอร์|ตู้เย็น/กระติกน้ำแข็ง|หมอน/ผ้าห่ม|แปรงสีฟัน/หวี|สบู่/แชมพู|ร่ม/เสื้อกันฝน|แว่นตา/กล้องส่องทางไกล|นาฬิกา/ปฏิทิน|รองเท้าแตะ/รองเท้าผ้าใบ|กระเป๋าเป้/กระเป๋าเดินทาง|ดินสอ/ปากกา|ทีวี/คอมพิวเตอร์|กีตาร์/ไวโอลิน|ฟุตบอล/บาสเกตบอล|แบดมินตัน/เทนนิส|ว่ายน้ำ/ดำน้ำ|วิ่ง/เดินป่า|สงกรานต์/ลอยกระทง|ปีใหม่/วันเกิด|งานแต่ง/งานบวช|ผี/ซอมบี้|พระจันทร์/ดวงอาทิตย์|ฝนตก/หิมะตก|โทรศัพท์มือถือ/แท็บเล็ต|ตุ๊กตา/หุ่นยนต์|ลูกโป่ง/ว่าว'.split('|').map(x=>x.split('/'));
+let S={code:'',seat:0,n:6};
+// หลักแรกของรหัส = จำนวนคน (4-9, 0=10, 1=11, 2=12) อีก 3 หลักคือรอบ ทุกเครื่องจึงคำนวณคำได้ตรงกันโดยไม่ต้องต่อเซิร์ฟเวอร์
+const cnt=c=>{const d=+c[0];return d<3?d+10:d},ok=c=>/^[0-24-9]\d{3}$/.test(c);
+const rng=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const deck=(()=>{const r=rng('deck'),a=W.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a})();
+const deal=c=>{const n=cnt(c),r=rng(c),p=W[deck[(+c.slice(1)+n*7)%deck.length]],f=r()<.5,spy=1+Math.floor(r()*n),first=1+Math.floor(r()*n);return{n,spy,first,main:p[f?0:1],odd:p[f?1:0]}};
+const step=(c,d)=>c[0]+String((+c.slice(1)+d+1000)%1000).padStart(3,'0');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const nums=(el,a,b,cur)=>$(el).innerHTML=Array.from({length:b-a+1},(_,i)=>`<button type="button" class="${cur===a+i?'on':''}" aria-pressed="${cur===a+i}">${a+i}</button>`).join('');
+function hide(){$('hold').classList.remove('show');$('ht').textContent='กดค้างไว้เพื่อดูคำของคุณ'}
+let arm=0;const disarm=()=>{clearTimeout(arm);arm=0;$('rev').textContent='เฉลย'};
+function draw(){
+  save();const v=!S.code?'home':!S.seat?'lobby':'play';for(const x of['home','lobby','play'])$(x).hidden=x!==v;
+  nums('ns',4,12,S.n);if(v==='home')return;
+  const D=deal(S.code);
+  if(v==='lobby'){$('rc').textContent=S.code;$('ln').textContent='เล่น '+D.n+' คน';nums('ss',1,D.n,0);
+    const q=qrcode(0,'M');q.addData(location.href.split('#')[0]+'#'+S.code);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:4,scalable:true});return}
+  $('me').textContent='คนที่ '+S.seat;$('rd').textContent='รหัสรอบ '+S.code;$('st').textContent='คนที่ '+D.first+' เริ่มใบ้ก่อน';$('ans').hidden=true;disarm();hide()}
+$('ns').onclick=e=>{const b=e.target.closest('button');if(b){S.n=+b.textContent;draw()}};
+$('ss').onclick=e=>{const b=e.target.closest('button');if(b){S.seat=+b.textContent;draw();scrollTo(0,0)}};
+$('mk').onclick=()=>{S.code=String(S.n%10)+String(Math.floor(Math.random()*1000)).padStart(3,'0');S.seat=0;draw();scrollTo(0,0)};
+$('jf').onsubmit=e=>{e.preventDefault();const c=$('jc').value.trim().replace(/[๐-๙]/g,d=>d.charCodeAt(0)-3664);if(!ok(c))return $('je').textContent='รหัสไม่ถูกต้อง ดูจากเครื่องเพื่อนอีกครั้ง';$('je').textContent='';$('jc').value='';S.code=c;S.seat=0;draw();scrollTo(0,0)};
+$('out').onclick=()=>{S.code='';S.seat=0;draw()};
+$('seat').onclick=()=>{S.seat=0;draw()};
+const go=d=>{S.code=step(S.code,d);draw();scrollTo(0,0)};
+$('next').onclick=()=>go(1);$('back').onclick=()=>go(-1);
+const show=()=>{const D=deal(S.code),b=document.createElement('b');b.textContent=S.seat===D.spy?D.odd:D.main;$('ht').replaceChildren('คำของคุณ',b);$('hold').classList.add('show')};
+$('hold').onpointerdown=e=>{try{$('hold').setPointerCapture(e.pointerId)}catch(x){}show()};
+for(const x of['pointerup','pointercancel','lostpointercapture','blur'])$('hold').addEventListener(x,hide);
+$('hold').oncontextmenu=e=>e.preventDefault();
+$('hold').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();show()}};$('hold').onkeyup=hide;
+document.addEventListener('visibilitychange',hide);
+$('rev').onclick=()=>{if(!arm){$('rev').textContent='โหวตแล้ว? แตะอีกครั้ง';arm=setTimeout(disarm,4000);return}disarm();
+  const D=deal(S.code);$('ans').innerHTML=`<p>สปายคือ</p><b>คนที่ ${D.spy}</b><p>คำของสปาย: ${D.odd}<br>คำของเพื่อน: ${D.main}</p>`;$('ans').hidden=false};
+const fromHash=()=>{const c=location.hash.slice(1);if(ok(c)){if(c!==S.code){S.code=c;S.seat=0}history.replaceState(null,'',location.pathname+location.search)}};
+addEventListener('hashchange',()=>{fromHash();draw()});
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o}}catch(e){}
+if(S.code&&!ok(S.code)){S.code='';S.seat=0}
+fromHash();draw();
+}
+</script></body></html>

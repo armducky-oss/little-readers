@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>นิ้วไว</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffc531;--ink:#33200a;--hot:#d6361f;--dark:#8f1d0d}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Mitr,"Noto Sans Thai",sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+main{max-width:480px;min-height:100%;margin:auto;padding:20px 16px;text-align:center;display:flex;flex-direction:column;align-items:center}
+h1{font-size:44px;line-height:1.2;font-weight:600;margin:0}p{margin:0}
+.row{display:flex;gap:10px;width:100%;margin:14px 0}.row div{flex:1;background:#fff;border-radius:16px;padding:8px}
+.row b{display:block;font-size:34px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
+#bar{width:100%;height:14px;border-radius:7px;background:#fff;overflow:hidden}#bar i{display:block;height:100%;width:100%;background:var(--hot);transform-origin:left}
+#b{font:inherit;touch-action:none;-webkit-touch-callout:none;border:0;border-radius:50%;width:min(78vw,340px);aspect-ratio:1;margin:26px auto 30px;background:var(--hot);color:#fff;font-size:96px;line-height:1.1;font-weight:600;box-shadow:0 18px 0 var(--dark);cursor:pointer;font-variant-numeric:tabular-nums}
+#b.dn{transform:translateY(12px);box-shadow:0 6px 0 var(--dark)}#b small{display:block;font-size:24px;font-weight:500}
+#b:focus-visible{outline:4px solid var(--ink);outline-offset:26px}
+#m{font-size:22px;font-weight:500;min-height:1.5em}
+#c{font:inherit;border:0;border-radius:14px;min-height:48px;padding:8px 20px;background:var(--ink);color:#fff;margin-top:12px}
+</style></head><body><main>
+<h1>นิ้วไว</h1><p>กดปุ่มแดงให้ได้มากที่สุดใน 10 วินาที ใช้นิ้วเดียวเท่านั้น</p>
+<div class="row"><div>เหลือเวลา<b id="s">10.0</b></div><div>สถิติเครื่องนี้<b id="best">0</b></div></div>
+<div id="bar"><i id="i"></i></div>
+<button id="b"></button><p id="m" role="status"></p><button id="c" hidden>ล้างสถิติ</button>
+</main><script>
+{
+const $=i=>document.getElementById(i),KEY='tap-v1';let st='idle',n=0,end=0,best=0,down=null;
+try{best=+localStorage.getItem(KEY)||0}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,best)}catch(e){}};
+const face=(a,b)=>{$('b').textContent=a;if(b){const s=document.createElement('small');s.textContent=b;$('b').append(s)}};
+const bests=()=>{$('best').textContent=best;$('c').hidden=!best||st!=='idle'};
+function start(){st='count';bests();$('m').textContent='เตรียมตัว...';let k=3;face(k);const iv=setInterval(()=>{if(--k)return face(k);clearInterval(iv);n=0;st='run';end=performance.now()+10000;face(0);$('m').textContent='กดรัวๆ เลย!';loop()},800)}
+function loop(){const l=Math.max(0,end-performance.now());$('s').textContent=(l/1000).toFixed(1);$('i').style.transform=`scaleX(${l/10000})`;if(l>0)return requestAnimationFrame(loop);
+  st='done';const rec=n>best;if(rec){best=n;save()}face(n,'ครั้ง');$('m').textContent=rec?'สถิติใหม่!':'เฉลี่ย '+(n/10).toFixed(1)+' ครั้งต่อวินาที';
+  setTimeout(()=>{st='idle';face(n,'แตะเพื่อเล่นใหม่');$('s').textContent='10.0';$('i').style.transform='';bests()},2000)}
+function hit(){if(st==='idle')start();else if(st==='run'&&performance.now()<end){n++;face(n)}}
+$('b').onpointerdown=e=>{e.preventDefault();if(down!==null||e.button)return;down=e.pointerId;$('b').classList.add('dn');hit()};
+const up=e=>{if(e.pointerId===down){down=null;$('b').classList.remove('dn')}};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+$('b').onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hit()}};
+$('b').oncontextmenu=e=>e.preventDefault();
+document.addEventListener('visibilitychange',()=>{down=null;$('b').classList.remove('dn')});
+$('c').onclick=()=>{best=0;save();bests();$('m').textContent=''};
+face('เริ่ม','แตะที่นี่');bests();
+}
+</script></body></html>

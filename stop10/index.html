@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>หยุดเวลา 10 วินาที</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#1746a2;--deep:#0d2c6b;--acc:#ffd23f;--ink:#0b1f4b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:#fff;font:17px/1.5 Mitr,"Noto Sans Thai",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:480px;margin:auto;padding:20px 16px 32px;text-align:center}
+h1{font-size:36px;line-height:1.25;font-weight:600;margin:4px 0}p{margin:0}
+#tg{display:flex;gap:8px;margin:14px 0}
+button{font:inherit;border:0;border-radius:14px;min-height:48px;background:var(--deep);color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tg button{flex:1}#tg .on{background:#fff;color:var(--ink);font-weight:600}
+#face{width:min(76vw,320px);aspect-ratio:1;border-radius:50%;margin:14px auto;background:#fff;color:var(--ink);border:14px solid var(--deep);display:grid;place-content:center}
+#t{font-size:72px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+#m{font-size:19px;font-weight:500;min-height:1.5em}
+#go{width:100%;min-height:120px;border-radius:26px;background:var(--acc);color:var(--ink);font-size:38px;font-weight:600}
+#go.run{background:#ff6b57}#go:disabled{opacity:.6}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#log{list-style:none;margin:16px 0 0;padding:0;text-align:left}
+#log li{display:flex;justify-content:space-between;background:var(--deep);border-radius:12px;padding:10px 16px;margin-bottom:6px}
+#log .best{background:#fff;color:var(--ink);font-weight:600}
+</style></head><body><main>
+<h1>หยุดให้ตรงเป๊ะ</h1><p>ตัวเลขจะหายไปหลัง 2 วินาที นับในใจแล้วกดหยุด ใครใกล้ที่สุดชนะ</p>
+<div id="tg" role="group" aria-label="เวลาเป้าหมาย"></div>
+<div id="face"><div id="t">0.00</div><div id="m" role="status">พร้อมแล้วกดเริ่ม</div></div>
+<button id="go">เริ่ม</button>
+<ul id="log"></ul><button id="clr" style="width:100%" hidden>ล้างผล ให้คนต่อไปเล่น</button>
+</main><script>
+{
+const $=i=>document.getElementById(i);let T=10,t0=0,raf=0,log=[];
+const f=ms=>(Math.round(ms/10)/100).toFixed(2);
+function ui(){$('tg').innerHTML=[5,10,20].map(x=>`<button data-x="${x}" class="${x===T?'on':''}" aria-pressed="${x===T}">${x} วินาที</button>`).join('');
+  const b=Math.min(...log.map(x=>x.d));$('log').innerHTML=log.map((x,i)=>`<li class="${x.d===b?'best':''}"><span>ครั้งที่ ${i+1}</span><span>${f(x.ms)} (ห่าง ${f(x.d)})</span></li>`).reverse().join('');$('clr').hidden=!log.length}
+function tick(){const e=performance.now()-t0;if(e<2000){$('t').textContent=f(e);raf=requestAnimationFrame(tick)}else{$('t').textContent='?';$('m').textContent='นับต่อในใจ...'}}
+function hit(){
+  if(!t0){t0=performance.now();$('go').textContent='หยุด';$('go').className='run';$('m').textContent='';for(const b of $('tg').children)b.disabled=true;$('clr').disabled=true;tick();return}
+  const ms=performance.now()-t0;cancelAnimationFrame(raf);t0=0;const d=Math.abs(Math.round(ms/10)*10-T*1000);log.push({ms,d});
+  $('t').textContent=f(ms);$('m').textContent=d===0?'เป๊ะ! สุดยอด':d<=100?'โหดมาก ห่าง '+f(d):d<=500?'เกือบแล้ว ห่าง '+f(d):(ms<T*1000?'เร็วไป ':'ช้าไป ')+f(d);
+  $('go').className='';$('go').textContent='เล่นอีกครั้ง';$('go').disabled=true;setTimeout(()=>$('go').disabled=false,900);$('clr').disabled=false;ui()}
+$('go').onpointerdown=e=>{if(e.button===0&&!$('go').disabled)hit()};
+$('go').onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hit()}};
+$('go').oncontextmenu=e=>e.preventDefault();
+const reset=()=>{log=[];$('t').textContent='0.00';$('m').textContent='พร้อมแล้วกดเริ่ม';$('go').textContent='เริ่ม';ui()};
+$('tg').onclick=e=>{const b=e.target.closest('button');if(b&&!t0){T=+b.dataset.x;reset()}};
+$('clr').onclick=()=>{reset();scrollTo(0,0)};
+ui();
+}
+</script></body></html>
